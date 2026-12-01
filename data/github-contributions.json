@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-11-30T11:22:50.460Z",
+  "lastUpdated": "2026-12-01T18:59:15.985Z",
   "username": "danial-amin",
   "years": [
     "2020",
@@ -12651,14 +12651,13 @@
       },
       {
         "date": "2026-11-30",
-        "count": 11,
+        "count": 50,
         "level": 4
       },
       {
         "date": "2026-12-01",
-        "count": 0,
-        "level": 0,
-        "isFuture": true
+        "count": 15,
+        "level": 4
       },
       {
         "date": "2026-12-02",
