@@ -2,8 +2,6 @@
 import Base from '../../layouts/Base.astro';
 import Section from '../../components/Section.astro';
 import systems from '../../data/systems.json';
-import site from '../../data/site.json';
-import Plate from '../../components/Plate.astro';
 
 export function getStaticPaths() {
   return systems.map((s) => ({ params: { id: s.id }, props: { system: s } }));
@@ -16,44 +14,40 @@ const next = systems[i + 1];
 
 const short = (s: { name: string }) => s.name.split('—')[0].trim();
 const name = short(system);
+const host = system.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
 ---
 
 <Base title={name} description={system.blurb}>
-  <header class="cover">
-    <div>
-      <p class="crumb">
-        <a href="/work">Work</a>
-        <span aria-hidden="true">/</span>
-        <span>System {String(i + 1).padStart(2, '0')}</span>
-      </p>
+  <header class="page-head">
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="/work">Work</a>
+      <span aria-hidden="true">/</span>
+      <span class="mono">{host}</span>
+    </nav>
 
-      <Plate seed={system.id} size={104} variant="poster" class="cover-plate" />
+    <h1>{system.name}</h1>
+    <p class="page-lead">{system.blurb}</p>
 
-      <h1 class="cover-name" style="font-size:var(--t-4)">
-        {name}
-      </h1>
-
-      <p class="cover-line" data-set style="--set-delay:280ms">{system.blurb}</p>
-
-      <div class="cover-actions" data-set style="--set-delay:400ms">
-        <a class="btn" href={system.url} rel="noopener noreferrer" target="_blank">
-          Open {name} ↗
-        </a>
-        <a class="btn btn-out" href="/work">All systems</a>
-      </div>
+    <div class="opening-actions">
+      <a class="btn" href={system.url} rel="noopener noreferrer" target="_blank">
+        Open {name}
+      </a>
+      <a class="inline-link" href="/work">All systems</a>
     </div>
+  </header>
 
-    </header>
-
-  <Section num="01" title="Why it exists" note="What I wanted this tool to solve.">
-    <p class="field-why" data-set>{system.why}</p>
+  <Section title="Why it exists" note="The problem this tool was built to address.">
+    <p class="slab-body is-lead">{system.why}</p>
   </Section>
 
-  <Section num="02" title="What it does" note="The features available in the current version.">
-    <p class="field-built" data-set>{system.built}</p>
-    <p style="margin-top:1.6rem" data-set>
-      <a class="jump" href={system.url} rel="noopener noreferrer" target="_blank">
-        Try it yourself ↗
+  <Section title="What it does" note="Capabilities available in the live version.">
+    <p class="slab-body">{system.built}</p>
+    <p class="section-more">
+      <a class="inline-link is-ext" href={system.url} rel="noopener noreferrer" target="_blank">
+        Try {name} live
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M5 11L11 5M6.5 5H11V9.5" />
+        </svg>
       </a>
     </p>
   </Section>
@@ -62,12 +56,12 @@ const name = short(system);
     {
       prev ? (
         <a href={`/systems/${prev.id}`}>
-          <span class="pager-dir">← Previous</span>
+          <span class="pager-dir">Previous</span>
           <span class="pager-name">{short(prev)}</span>
         </a>
       ) : (
         <a href="/work">
-          <span class="pager-dir">← Back</span>
+          <span class="pager-dir">Back</span>
           <span class="pager-name">All work</span>
         </a>
       )
@@ -75,12 +69,12 @@ const name = short(system);
     {
       next ? (
         <a class="pager-next" href={`/systems/${next.id}`}>
-          <span class="pager-dir">Next →</span>
+          <span class="pager-dir">Next</span>
           <span class="pager-name">{short(next)}</span>
         </a>
       ) : (
         <a class="pager-next" href="/writing">
-          <span class="pager-dir">Next →</span>
+          <span class="pager-dir">Continue</span>
           <span class="pager-name">Writing</span>
         </a>
       )

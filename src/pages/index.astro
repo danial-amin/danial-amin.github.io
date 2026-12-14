@@ -1,8 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Section from '../components/Section.astro';
-import Ink from '../components/Ink.astro';
-import Cloud3D from '../components/Cloud3D.astro';
+import HalftoneChamber from '../components/HalftoneChamber.astro';
 import SystemsList from '../components/SystemsList.astro';
 import WorkIndex from '../components/WorkIndex.astro';
 import WritingList from '../components/WritingList.astro';
@@ -10,66 +9,149 @@ import ResearchTeaser from '../components/ResearchTeaser.astro';
 import QuoteStrip from '../components/QuoteStrip.astro';
 import ContactBlock from '../components/ContactBlock.astro';
 import { getWriting, fullVersionOf } from '../lib/writing';
+import { tally } from '../lib/publications';
+import systems from '../data/systems.json';
+import news from '../data/news.json';
 import site from '../data/site.json';
 
 const { items: recent, all, alternatesFor } = await getWriting();
 const essayPosts = all.filter((p) => p.data.source === 'essay');
 const essays = essayPosts.length;
 const newsletters = all.filter((p) => p.data.source === 'newsletter').length;
-
-/** Count essays shown here as extracts, not as full-length posts. */
 const extracts = essayPosts.filter((p) => fullVersionOf(p)).length;
-const nameParts = site.name.split(' ');
+const recentUpdates = news.slice(0, 5);
 ---
 
 <Base title={site.name} description={site.tagline}>
-  <header class="cover">
-    <p class="cover-issue">
-      <span>Espoo, Finland</span>
-      <span>Products &amp; research</span>
-      <span>Two inks, off register</span>
-      <span class="caret" aria-hidden="true"></span>
-    </p>
-
-    <h1 class="cover-name">
-      {nameParts.map((part, i) => (
-        <Ink text={part} x={3 + i} y={5} fromX={22 - i * 6} fromY={26} />
-      ))}
-    </h1>
-
-    <div class="cover-body">
-      <div>
-        <p class="cover-line" data-set style="--set-delay:220ms">{site.tagline}</p>
-        <div class="cover-actions" data-set style="--set-delay:300ms">
-          <a class="btn" href={`mailto:${site.email}`}>{site.cta}</a>
-          <a class="btn btn-out" href="#systems">See my projects</a>
-        </div>
+  <header class="poster">
+    <div class="poster-stage">
+      <div class="poster-flank">
+        <h1 class="poster-word">
+          Danial<span class="poster-surname-mobile"> Amin</span>
+        </h1>
+        <p class="poster-sub">
+          Director (GenAI &amp; Data), Otherkind<br />
+          HCI Researcher, University of Vaasa
+        </p>
       </div>
-      <Cloud3D />
+
+      <div class="poster-center">
+        <HalftoneChamber />
+      </div>
+
+      <div class="poster-flank poster-flank-right">
+        <p class="poster-word poster-surname-desktop" aria-hidden="true">Amin</p>
+        <ul class="poster-stats">
+          <li>{systems.length} live AI tools</li>
+          <li>{essays} essays</li>
+          <li>{tally.total} publications</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="poster-rail">
+      <a class="cta-block" href={`mailto:${site.email}`}>
+        <span>{site.cta}</span>
+        <span class="cta-cross" aria-hidden="true">
+          <i class="off"></i><i></i><i class="off"></i>
+          <i></i><i class="off"></i><i></i>
+          <i class="off"></i><i></i><i class="off"></i>
+        </span>
+      </a>
+
+      <p class="poster-thesis">
+        I build AI tools for real work and study how models represent and evaluate people.
+      </p>
+
+      <p class="opening-note">
+        {site.location} · <a href="#systems" class="scroll-cue">Scroll ↓</a>
+      </p>
     </div>
   </header>
 
-  <Section plate num="1" title="Products I run" note="Tools I built and maintain, and what each one does." id="systems">
-    <SystemsList plates={false} />
+  <Section
+    title="Products I run"
+    note={`${systems.length} live tools built and maintained in production.`}
+    id="systems"
+  >
+    <SystemsList />
   </Section>
 
-  <Section plate num="2" title="Selected work" note="Client and product projects I can discuss publicly." id="work">
-    <WorkIndex plates={false} />
+  <Section
+    title="Recent updates"
+    note="Latest announcements, papers, and launches from LinkedIn and arXiv."
+    id="updates"
+  >
+    <ul class="ledger">
+      {
+        recentUpdates.map((item) => (
+          <li>
+            <a
+              class="index-row"
+              href={item.url}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <span class="index-meta">
+                {item.date} · {item.kind}
+              </span>
+              <span class="index-main">
+                <span class="index-title">{item.title}</span>
+                <p class="index-blurb">{item.text}</p>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="section-more">
+      <a
+        class="inline-link is-ext"
+        href={site.socials.linkedin}
+        rel="noopener noreferrer"
+        target="_blank"
+      >
+        Follow on LinkedIn
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M5 11L11 5M6.5 5H11V9.5" />
+        </svg>
+      </a>
+    </p>
   </Section>
 
-  <Section plate num="3" title="Writing" note={`${essays} essays and ${newsletters} issues of ${site.newsletterName}. ${extracts} essays are extracts; their full versions are on my academic site.`} id="writing">
-    <WritingList posts={recent} alternatesFor={alternatesFor} limit={6} showMore plates={false} />
+  <Section
+    title="Selected work"
+    note="Client and research engineering engagements I can discuss publicly."
+    id="work"
+  >
+    <WorkIndex />
   </Section>
 
-  <Section plate num="4" title="Research" note="My research at the University of Vaasa examines how AI-generated personas represent people." id="research">
+  <Section
+    title="Writing"
+    note={`${essays} essays and ${newsletters} issues of ${site.newsletterName}. ${extracts} essays are extracts whose full versions live on the academic site.`}
+    id="writing"
+  >
+    <WritingList posts={recent} alternatesFor={alternatesFor} limit={6} showMore />
+  </Section>
+
+  <Section
+    title="Research"
+    note="Peer-reviewed work at the University of Vaasa on AI-generated personas, LLM evaluation, and human representation."
+    id="research"
+  >
     <ResearchTeaser />
   </Section>
 
-  <Section plate num="5" title="What others say" id="proof">
+  <Section
+    title="Colleagues"
+    note="Notes from engineering leads, computational designers, and CTOs I worked with directly."
+    id="proof"
+  >
     <QuoteStrip />
   </Section>
 
-  <Section plate num="6" title="Get in touch" id="contact">
+  <Section title="Get in touch" id="contact">
     <ContactBlock />
   </Section>
 </Base>

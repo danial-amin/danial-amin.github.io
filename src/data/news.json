@@ -1,14 +1,58 @@
 [
   {
+    "date": "2026-12-03",
+    "title": "Public launch of Otherkind",
+    "text": "Shared my work as Director (GenAI and Data) at Otherkind — a nonprofit AI lab developing safe AI tools for young people's mental and social wellbeing with 15+ youth NGOs across Finland, Sweden, Switzerland, and Estonia.",
+    "url": "https://www.linkedin.com/posts/danialamin_why-i-joined-otherkind-activity-7534219676445392897-nkRw",
+    "kind": "LinkedIn"
+  },
+  {
+    "date": "2026-11-04",
+    "title": "IEEE AICCSA 2026 presentation",
+    "text": "Presented our study benchmarking three LLMs across 29 customer datasets and 783 runs on whether models can estimate how many personas represent an underlying population.",
+    "url": "https://www.linkedin.com/posts/danialamin_aiccsa-paper-slides-activity-7523652497454915584-fXDU",
+    "kind": "LinkedIn"
+  },
+  {
+    "date": "2026-11-02",
+    "title": "LLMs Cannot Be Neutral (arXiv:2611.02692)",
+    "text": "Released new preprint with Joni Salminen and Jim Jansen examining gender sensitivity across 30,720 candidate-evaluation judgments in LLM-as-a-Judge and decision language models.",
+    "url": "https://arxiv.org/abs/2611.02692",
+    "kind": "Preprint"
+  },
+  {
+    "date": "2026-10-07",
+    "title": "Published in Technological Forecasting & Social Change",
+    "text": "Our paper on inter-rater agreement among GPT-4o, Claude 3 Sonnet, and Gemini 1.5 Pro as persona evaluators across educational risk contexts is now published in TFSC (Vol. 234).",
+    "url": "https://www.linkedin.com/posts/danialamin_llm-llmevaluation-generativeai-activity-7513478320093679616-Ki5l",
+    "kind": "LinkedIn"
+  },
+  {
+    "date": "2026-09-21",
+    "title": "Launched Isotanta & Do Not Trust the Benchmark",
+    "text": "Opened Isotanta (isotanta.com), an open-source crowdsourced LLM benchmark built on practitioner questions and repeated random sampling, alongside arXiv:2609.23201.",
+    "url": "https://www.linkedin.com/posts/danialamin_i-have-been-thinking-a-lot-about-recent-events-activity-7507680704072253440-fExA",
+    "kind": "LinkedIn"
+  },
+  {
     "date": "2026-04-15",
-    "text": "Presented first CHI paper — design methods and frameworks for the HCI community."
+    "title": "First CHI 2026 full paper",
+    "text": "Presented our CHI 2026 scoping review of 81 articles on creating and evaluating personas with generative AI.",
+    "url": "https://www.linkedin.com/posts/danialamin_chi2026-hci-generativeai-activity-7450452544876822528-TkHq",
+    "kind": "LinkedIn"
   },
   {
     "date": "2026-03-11",
-    "text": "Book chapter on LLMs in HCI published by CRC Press — Persona Ecosystem Playground."
+    "title": "CRC Press book chapter published",
+    "text": "Book chapter on LLMs in Human-Computer Interaction introducing Persona Ecosystem Playground (PEP) published by CRC Press.",
+    "url": "https://www.linkedin.com/posts/danialamin_during-my-undergraduate-years-in-pakistan-activity-7437414528029650944-YucV",
+    "kind": "LinkedIn"
   },
   {
     "date": "2025-10-17",
-    "text": "Lead-author IJHCS article on twenty critical challenges for Generative AI personas."
+    "title": "Lead-author IJHCS article",
+    "text": "Published 'Generative AI Personas Considered Harmful?' in the International Journal of Human-Computer Studies, detailing twenty critical challenges for GenAI personas.",
+    "url": "https://doi.org/10.1016/j.ijhcs.2025.103657",
+    "kind": "Publication"
   }
 ]

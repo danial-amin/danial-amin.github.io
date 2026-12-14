@@ -32,21 +32,20 @@ export const publications = data as Publication[];
 
 /** the record as an editor would count it */
 const isLanded = (p: Publication) => /^(Published|Accepted)/.test(p.status);
+const isPreprint = (p: Publication) => /^Preprint/.test(p.status);
 const isInReview = (p: Publication) => /^In review/.test(p.status);
 
 export const landed = publications.filter(isLanded);
+export const preprints = publications.filter(isPreprint);
 export const inReview = publications.filter(isInReview);
 
 /**
- * Published and under-review work, counted apart.
- *
- * A single "31 publications" counts ten manuscripts under review and a preprint
- * alongside twenty peer-reviewed items. Academic readers count, so the page says
- * both numbers rather than the flattering one.
+ * Published, preprints, and under-review work counted apart.
  */
 export const tally = {
   total: publications.length,
   landed: landed.length,
+  preprints: preprints.length,
   inReview: inReview.length,
 };
 

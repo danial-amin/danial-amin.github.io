@@ -1,71 +1,157 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Section from '../../components/Section.astro';
-import Ink from '../../components/Ink.astro';
-import { publications, tally, cite } from '../../lib/publications';
+import { landed, preprints, inReview, tally, cite } from '../../lib/publications';
 import news from '../../data/news.json';
 import site from '../../data/site.json';
 import { academicHome } from '../../lib/origins';
 import { keepWordsWhole } from '../../lib/type';
-import Plate from '../../components/Plate.astro';
 ---
 
-<Base title="Research" description="Research on AI-generated personas, representation, and HCI. Full publication details are on my academic site.">
-  <header class="cover">
-    <p class="cover-issue">
-      <span>Section — Research</span>
-      <span>University of Vaasa</span>
-      <span>PersonaTeam</span>
-      <span>{tally.landed} published · {tally.inReview} in review</span>
+<Base
+  title="Research"
+  description="Research on AI-generated personas, representation, and HCI. Full publication details are on my academic site."
+>
+  <header class="page-head">
+    <h1>Personas, representation, and evaluation</h1>
+    <p class="page-lead">
+      At the University of Vaasa (PersonaTeam), I study how AI-generated personas represent
+      people, where synthetic users break down, and how to evaluate them rigorously.{' '}
+      {tally.landed} peer-reviewed publications, {tally.preprints} preprints, and{' '}
+      {tally.inReview} manuscripts in review.
     </p>
-    <h1 class="cover-name" style="font-size:var(--t-4)">
-      <Ink text="Personas" y={4} fromY={20} />
-      <Ink text="& fairness" x={5} y={5} fromX={20} fromY={24} />
-    </h1>
-    <p class="cover-line" data-set style="--set-delay:220ms">
-      I study how AI-generated personas represent people and how to evaluate those
-      representations.
-    </p>
-    <div class="cover-actions" data-set style="--set-delay:300ms">
-      <a class="btn" href={academicHome} rel="noopener noreferrer" target="_blank">Academic site</a>
-      <a class="btn btn-out" href={site.socials.scholar} rel="noopener noreferrer" target="_blank">Scholar</a>
-      <a class="btn btn-out" href={site.socials.orcid} rel="noopener noreferrer" target="_blank">ORCID</a>
+    <div class="opening-actions">
+      <a class="btn" href={academicHome} rel="noopener noreferrer" target="_blank">
+        Academic site
+      </a>
+      <a class="inline-link is-ext" href={site.socials.scholar} rel="noopener noreferrer" target="_blank">
+        Google Scholar
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M5 11L11 5M6.5 5H11V9.5" />
+        </svg>
+      </a>
+      <a class="inline-link is-ext" href={site.socials.orcid} rel="noopener noreferrer" target="_blank">
+        ORCID
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M5 11L11 5M6.5 5H11V9.5" />
+        </svg>
+      </a>
     </div>
   </header>
 
-  <Section num="1" title="Publications" note="Publication details and BibTeX entries are on my academic site." id="publications">
-    <ul class="listing" data-run>
-      {publications.map((p, i) => (
-        <li style={`--i:${i}`}>
-          <div class="entry" data-lift>
-            <span class="entry-num">
-              {String(i + 1).padStart(2, '0')}
-              <Plate seed={p.title} size={32} class="entry-plate" />
-            </span>
-            <span class="entry-title" style="font-family:var(--body);font-weight:700;font-size:1rem;text-transform:none">
-              {keepWordsWhole(p.title)}
-            </span>
-            <span class="entry-meta">{cite(p)}</span>
-            <p class="entry-blurb">{p.status}{p.doi ? ` · doi:${p.doi}` : ''}</p>
-          </div>
-        </li>
-      ))}
+  <Section
+    title="Published & accepted"
+    note={`${tally.landed} peer-reviewed papers and chapters. Full abstracts and BibTeX live on the academic site.`}
+    id="publications"
+  >
+    <ul class="ledger">
+      {
+        landed.map((p) => (
+          <li>
+            <div class="index-row">
+              <span class="index-meta">{cite(p)}</span>
+              <span class="index-main">
+                <span class="index-title">{keepWordsWhole(p.title)}</span>
+                <p class="index-blurb">
+                  {p.status}
+                  {p.doi && (
+                    <>
+                      {' · '}
+                      <a
+                        href={`https://doi.org/${p.doi}`}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                        class="mono"
+                      >
+                        doi:{p.doi}
+                      </a>
+                    </>
+                  )}
+                </p>
+              </span>
+            </div>
+          </li>
+        ))
+      }
     </ul>
   </Section>
 
-  <Section num="2" title="News" id="news">
-    <ul class="listing" data-run>
-      {news.map((n, i) => (
-        <li style={`--i:${i}`}>
-          <div class="entry" data-lift>
-            <span class="entry-num">{String(i + 1).padStart(2, '0')}</span>
-            <span class="entry-title" style="font-family:var(--body);font-weight:600;font-size:0.98rem;text-transform:none">
-              {keepWordsWhole(n.text)}
-            </span>
-            <span class="entry-meta">{n.date}</span>
-          </div>
-        </li>
-      ))}
+  <Section
+    title="Preprints"
+    note={`${tally.preprints} public arXiv preprints available to read now.`}
+    id="preprints"
+  >
+    <ul class="ledger">
+      {
+        preprints.map((p) => (
+          <li>
+            <div class="index-row">
+              <span class="index-meta">{cite(p)}</span>
+              <span class="index-main">
+                <span class="index-title">{keepWordsWhole(p.title)}</span>
+                <p class="index-blurb">
+                  {p.status}
+                  {p.doi && (
+                    <>
+                      {' · '}
+                      <a
+                        href={`https://doi.org/${p.doi}`}
+                        rel="noopener noreferrer"
+                        target="_blank"
+                        class="mono"
+                      >
+                        doi:{p.doi}
+                      </a>
+                    </>
+                  )}
+                </p>
+              </span>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <Section
+    title="In review"
+    note={`${tally.inReview} manuscripts currently under peer review.`}
+    id="in-review"
+  >
+    <ul class="ledger">
+      {
+        inReview.map((p) => (
+          <li>
+            <div class="index-row">
+              <span class="index-meta">{p.year}</span>
+              <span class="index-main">
+                <span class="index-title">{keepWordsWhole(p.title)}</span>
+                <p class="index-blurb">{p.status}</p>
+              </span>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </Section>
+
+  <Section title="Updates" id="news">
+    <ul class="ledger">
+      {
+        news.map((n) => (
+          <li>
+            <a class="index-row" href={n.url} rel="noopener noreferrer" target="_blank">
+              <span class="index-meta">
+                {n.date} · {n.kind}
+              </span>
+              <span class="index-main">
+                <span class="index-title">{keepWordsWhole(n.title)}</span>
+                <p class="index-blurb">{n.text}</p>
+              </span>
+            </a>
+          </li>
+        ))
+      }
     </ul>
   </Section>
 </Base>

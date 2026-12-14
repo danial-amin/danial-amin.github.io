@@ -1,7 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
 import WritingList from '../../components/WritingList.astro';
-import Ink from '../../components/Ink.astro';
 import { getWriting } from '../../lib/writing';
 import site from '../../data/site.json';
 
@@ -12,23 +11,18 @@ const merged = [...alternatesFor.keys()].length;
 ---
 
 <Base title="Writing" description={`Essays and issues of ${site.newsletterName}.`}>
-  <header class="cover">
-    <p class="cover-issue">
-      <span>Section — Writing</span>
-      <span>{essays} essays</span>
-      <span>{newsletters} issues</span>
-      <span>Read on this site</span>
-    </p>
-    <h1 class="cover-name" style="font-size:var(--t-4)">
-      <Ink text="Pulse" y={4} fromY={20} />
-      <Ink text="& essays" x={5} y={5} fromX={20} fromY={24} />
-    </h1>
-    <p class="cover-line" data-set style="--set-delay:220ms">
-      Read <a href={site.newsletterUrl} rel="noopener noreferrer" target="_blank">{site.newsletterName}</a> and my essays here. Essays marked <em>extract</em> have a longer version on my academic site.
+  <header class="page-head">
+    <h1>Writing</h1>
+    <p class="page-lead">
+      {essays} essays and {newsletters} issues of{' '}
+      <a href={site.newsletterUrl} rel="noopener noreferrer" target="_blank">
+        {site.newsletterName}
+      </a>
+      . Essays labeled <em>Extract</em> link directly to their full version on the academic site.
     </p>
   </header>
 
-  <div class="section">
+  <section class="section">
     <div class="filters" role="group" aria-label="Filter writing">
       <button type="button" data-filter="all" aria-pressed="true">All</button>
       <button type="button" data-filter="newsletter" aria-pressed="false">Newsletter</button>
@@ -36,11 +30,11 @@ const merged = [...alternatesFor.keys()].length;
     </div>
 
     <p class="tally" id="filter-count" aria-live="polite">
-      Showing all {posts.length}{merged > 0 ? ` · ${merged} published in both forms` : ''}
+      Showing all {posts.length}{merged > 0 ? ` (${merged} published in both forms)` : ''}
     </p>
 
     <WritingList posts={posts} alternatesFor={alternatesFor} />
-  </div>
+  </section>
 </Base>
 
 <script>
@@ -55,7 +49,6 @@ const merged = [...alternatesFor.keys()].length;
 
       let shown = 0;
       items.forEach((li) => {
-        // a topic published in both forms belongs to both filters
         const show =
           filter === 'all' || li.dataset.source === filter || li.dataset.both === 'true';
         li.hidden = !show;
@@ -64,7 +57,7 @@ const merged = [...alternatesFor.keys()].length;
 
       if (count) {
         count.textContent =
-          filter === 'all' ? `Showing all ${shown}` : `Showing ${shown} · ${filter}`;
+          filter === 'all' ? `Showing all ${shown}` : `Showing ${shown} (${filter})`;
       }
     });
   });

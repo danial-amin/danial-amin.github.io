@@ -2,18 +2,13 @@
 import '../styles/global.css';
 import site from '../data/site.json';
 import { academicHome } from '../lib/origins';
-import Press from '../components/Press.astro';
 import CommandPalette from '../components/CommandPalette.astro';
-import Eggs from '../components/Eggs.astro';
 
 interface Props {
   title?: string;
   description?: string;
-  /** relative canonical override, e.g. a duplicated topic pointing at the fuller form */
   canonicalPath?: string;
-  /** absolute canonical — used when the full version of a piece lives on the academic site */
   canonicalUrl?: string;
-  /** keep the page out of search results — the studio is a tool, not a publication */
   noindex?: boolean;
 }
 
@@ -24,8 +19,11 @@ const {
   canonicalUrl,
   noindex = false,
 } = Astro.props;
+
 const pageTitle =
-  title === site.name ? `${site.name} — Agentic AI & GenAI representation` : `${title} · ${site.name}`;
+  title === site.name
+    ? `${site.name} — AI Systems & HCI Research`
+    : `${title} · ${site.name}`;
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const canonicalHref =
   canonicalUrl ??
@@ -41,7 +39,7 @@ const year = new Date().getFullYear();
 ---
 
 <!doctype html>
-<html lang="en" data-stock="cream">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -49,7 +47,7 @@ const year = new Date().getFullYear();
     <meta name="description" content={description} />
     <meta name="author" content={site.name} />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
-    <meta name="theme-color" content="#f4efe3" />
+    <meta name="theme-color" content="#f7f6f2" id="meta-theme-color" />
     <link rel="canonical" href={canonicalHref} />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -59,7 +57,7 @@ const year = new Date().getFullYear();
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700&family=Courier+Prime:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Schibsted+Grotesk:ital,wght@0,400;0,500;0,600;1,400&display=swap"
     />
 
     <meta property="og:title" content={pageTitle} />
@@ -72,18 +70,19 @@ const year = new Date().getFullYear();
     <meta name="twitter:description" content={description} />
 
     <script is:inline>
-      // `js` gates every reveal. Without it the page is simply printed and
-      // readable, so a blocked module never leaves a blank sheet.
       (function () {
-        document.documentElement.classList.add('js');
+        var theme = 'light';
         try {
-          var stored = localStorage.getItem('stock');
-          if (stored === 'black' || stored === 'cream') {
-            document.documentElement.setAttribute('data-stock', stored);
+          var stored = localStorage.getItem('theme');
+          if (stored === 'dark' || stored === 'light') {
+            theme = stored;
           }
         } catch (e) {
-          /* private mode — cream stays */
+          /* private mode — gallery light stays */
         }
+        document.documentElement.setAttribute('data-theme', theme);
+        var meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b0b0a' : '#eaeae8');
       })();
     </script>
   </head>
@@ -91,10 +90,8 @@ const year = new Date().getFullYear();
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <Press />
-
-    <div class="site-shell">
-      <header class="site-header">
+    <header class="site-header">
+      <div class="site-header-inner">
         <a class="brand" href="/">{site.name}</a>
 
         <nav class="nav" aria-label="Primary">
@@ -108,99 +105,129 @@ const year = new Date().getFullYear();
           <a href={`mailto:${site.email}`}>Contact</a>
 
           <span class="header-tools">
-            {/* a press setting, not a light/dark switch — white and fluoro ink
-                on black card is a real Riso technique */}
-            {/* "Stock" alone is a printer's word, and the button's only other
-                affordance was an aria-label a sighted reader never sees. The
-                title says what pressing it does. */}
             <button
-              class="stamp-btn"
+              class="text-btn"
               type="button"
-              id="stock-toggle"
-              title="Print this page on black card instead of cream paper"
-              aria-label="Change paper stock"
+              id="palette-trigger"
+              aria-label="Open command menu"
+              title="Open command menu (⌘K)"
             >
-              Stock
+              <span>Index</span>
+              <kbd>⌘K</kbd>
+            </button>
+
+            <button
+              class="text-btn"
+              type="button"
+              id="theme-toggle"
+              aria-label="Switch color theme"
+            >
+              <span id="theme-label">Dark</span>
             </button>
           </span>
         </nav>
-      </header>
+      </div>
+    </header>
 
+    <div class="site-shell">
       <main id="main">
         <slot />
       </main>
 
       <footer class="site-footer">
-        <div class="footer-links">
-          <a href={`mailto:${site.email}`}>{site.email}</a>
-          <a href={site.socials.linkedin} rel="noopener noreferrer" target="_blank">LinkedIn</a>
-          <a href={site.socials.github} rel="noopener noreferrer" target="_blank">GitHub</a>
-          <a href={site.socials.scholar} rel="noopener noreferrer" target="_blank">Scholar</a>
-          <a href={site.cv}>CV</a>
-          <a href={academicHome} rel="noopener noreferrer" target="_blank">Academic</a>
+        <div class="footer-top">
+          <a class="footer-email" href={`mailto:${site.email}`}>{site.email}</a>
+          <div class="footer-links">
+            <a href={site.socials.linkedin} rel="noopener noreferrer" target="_blank">LinkedIn</a>
+            <a href={site.socials.github} rel="noopener noreferrer" target="_blank">GitHub</a>
+            <a href={site.socials.scholar} rel="noopener noreferrer" target="_blank">Google Scholar</a>
+            <a href={site.socials.orcid} rel="noopener noreferrer" target="_blank">ORCID</a>
+            <a href={site.cv}>CV</a>
+            <a href={academicHome} rel="noopener noreferrer" target="_blank">Academic site</a>
+          </div>
         </div>
-        <p class="colophon">
-          <span>© {year} {site.name} · {site.location}</span>
-          <span>Set in Archivo Black &amp; Courier Prime</span>
-          <span>Two inks · printed off-register on purpose</span>
-        </p>
 
-        {/* The eggs used to be unadvertised, which meant nobody found them.
-            A closed disclosure is the compromise: the page is not spoiled at a
-            glance, but they are discoverable rather than secret. */}
-        <details class="eggs">
-          <summary>Eight things on this site are hidden</summary>
-          <ul>
-            <li><b>Type <kbd>persona</kbd></b> — opens PEP, the research tool behind the papers.</li>
-            <li><b>Type <kbd>council</kbd></b> — three models deliberate, then consolidate. It mirrors what Council of LLMs actually does.</li>
-            <li><b>Type <kbd>misprint</kbd></b> — the pink drum slips and the whole run goes out of register. Type it again to fix the press.</li>
-            <li><b>Type <kbd>hire</kbd></b> — you can guess.</li>
-            <li><b>Press <kbd>⌘K</kbd></b>, <kbd>?</kbd> or <kbd>/</kbd> — a command palette over every page, system and link.</li>
-            <li><b>Open DevTools</b> — there is a note in the console for whoever is reading it.</li>
-            <li><b>Stop moving for 40 seconds</b> — something quiet happens.</li>
-            <li><b>Scroll past this footer</b> — there is a back page.</li>
-          </ul>
-          <p>
-            The blinking caret on the cover is the only clue any of this is here.
-            The 3D concept cloud on the homepage can be dragged, too — not hidden,
-            just easy to miss.
-          </p>
-        </details>
+        <div class="footer-meta">
+          <span>© {year} {site.name}</span>
+          <span>
+            {site.location} · <time id="local-clock" datetime="">EET</time>
+          </span>
+        </div>
       </footer>
     </div>
 
-    <!-- the back page, past the staples -->
-    <section class="backpage" aria-hidden="true">
-      <p class="backpage-note">
-        You went past the last page. Almost nobody does.
-        <strong>“The people you design for are not the average of your data.”</strong>
-        Four years of research, compressed badly. The long version is on the academic site —
-        but you got further than most, so: thank you.
-      </p>
-    </section>
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <span id="toast-text"></span>
+    </div>
 
     <CommandPalette />
-    <Eggs />
 
     <script>
-      // Paper stock. The palette and the eggs both dispatch at this.
       const root = document.documentElement;
+      const metaTheme = document.getElementById('meta-theme-color');
+      const themeLabel = document.getElementById('theme-label');
 
-      function setStock(stock: string) {
-        root.setAttribute('data-stock', stock);
+      function reflectTheme(theme: string) {
+        root.setAttribute('data-theme', theme);
+        if (metaTheme) metaTheme.setAttribute('content', theme === 'dark' ? '#0a0a09' : '#f7f6f2');
+        if (themeLabel) themeLabel.textContent = theme === 'dark' ? 'Light' : 'Dark';
+      }
+
+      function setTheme(theme: string) {
+        reflectTheme(theme);
         try {
-          localStorage.setItem('stock', stock);
-        } catch (e) {
-          /* private mode — applies for this page only */
+          localStorage.setItem('theme', theme);
+        } catch {
+          /* private mode */
         }
       }
 
-      function flipStock() {
-        setStock(root.getAttribute('data-stock') === 'black' ? 'cream' : 'black');
+      function flipTheme() {
+        setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
       }
 
-      document.getElementById('stock-toggle')?.addEventListener('click', flipStock);
-      document.addEventListener('site:toggle-theme', flipStock);
+      reflectTheme(root.getAttribute('data-theme') || 'light');
+
+      document.getElementById('theme-toggle')?.addEventListener('click', flipTheme);
+      document.addEventListener('site:toggle-theme', flipTheme);
+      document.getElementById('palette-trigger')?.addEventListener('click', () => {
+        document.dispatchEvent(new CustomEvent('site:open-palette'));
+      });
+
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toast-text');
+      let toastTimer = 0;
+
+      document.addEventListener('site:toast', (e) => {
+        const detail = (e as CustomEvent<{ text?: string; ms?: number }>).detail;
+        if (!toast || !toastText || !detail?.text) return;
+        toastText.textContent = detail.text;
+        toast.classList.add('is-up');
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => {
+          toast.classList.remove('is-up');
+        }, detail.ms ?? 3000);
+      });
+
+      const clock = document.getElementById('local-clock');
+      function tickClock() {
+        if (!clock) return;
+        try {
+          const now = new Date();
+          const str = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Europe/Helsinki',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          }).format(now);
+          clock.textContent = `${str} local`;
+          clock.setAttribute('datetime', now.toISOString());
+        } catch {
+          clock.textContent = 'Europe/Helsinki';
+        }
+      }
+      tickClock();
+      window.setInterval(tickClock, 30000);
     </script>
   </body>
 </html>

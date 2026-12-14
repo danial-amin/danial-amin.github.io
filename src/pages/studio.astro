@@ -2,78 +2,40 @@
 import Base from '../layouts/Base.astro';
 import { getCollection } from 'astro:content';
 
-/**
- * Titles for the "open a published post" picker.
- *
- * The list itself comes from the GitHub API at request time, because that is
- * the branch's truth and includes a post committed four minutes ago. But asking
- * GitHub for fifty titles would be fifty more requests, and the titles are not
- * privileged — they are printed on /writing. So they are baked in here from the
- * collection, and the picker falls back to the slug for anything published
- * since this build. The list is never wrong; at worst one row reads as a slug.
- */
 const titleByPath = Object.fromEntries(
   (await getCollection('writing')).map((p) => [
-    // Keyed lower-case, and looked up the same way. Astro lower-cases collection
-    // ids, so RAG-works arrives here as rag-works while the GitHub listing
-    // returns the real filename — three posts would have missed their title and
-    // shown a bare slug in the picker.
     `src/content/writing/${p.id}.md`.toLowerCase(),
     p.data.title,
   ]),
 );
-
-/**
- * The writing desk: paste markdown, see it rendered exactly as the site will
- * print it, publish.
- *
- * This page is prerendered and holds nothing privileged — the markup below is a
- * passphrase form and an empty editor. Every operation that matters happens in
- * /api/preview and /api/publish, both of which refuse to answer without the
- * grant cookie, so serving the shell statically costs nothing.
- *
- * Publishing commits the post to src/content/writing/ on GitHub. It becomes a
- * real collection entry, in version control, rendered by /writing/[...slug]
- * like the other fifty — which is why it appears once the deploy that follows
- * the commit has finished, not the instant the button is pressed.
- */
 ---
 
-<Base
-  title="Studio"
-  description="Compose and publish a post."
-  noindex
->
-  <header class="cover">
-    <p class="cover-issue">
-      <span>Section — Studio</span>
-      <span>Paste markdown</span>
-      <span>Commits to the repo</span>
-    </p>
-    <h1 class="cover-name" style="font-size:var(--t-3)">The desk</h1>
-    <p class="cover-line">
-      Markdown in, essay out. Publishing writes the file into the writing
-      collection, so the post is version-controlled and rendered by the same page
-      as everything else.
+<Base title="Studio" description="Compose and publish a post." noindex>
+  <header class="page-head">
+    <h1>Writing studio</h1>
+    <p class="page-lead">
+      Paste markdown, preview with the site’s renderer, and commit straight to the writing
+      collection on GitHub.
     </p>
   </header>
 
-  <div class="section">
+  <section class="section">
     <div id="studio-gate" class="gate">
       <form id="studio-auth">
-        <label for="studio-pass">Passphrase</label>
+        <label for="studio-pass">Studio passphrase</label>
         <div class="gate-row">
           <input
             id="studio-pass"
             name="passphrase"
             type="password"
             autocomplete="current-password"
+            placeholder="Enter studio passphrase"
             required
           />
-          <button class="btn" type="submit" id="studio-unlock"><span>Unlock</span></button>
+          <button class="btn" type="submit" id="studio-unlock">Unlock desk</button>
         </div>
         <p id="studio-auth-error" class="gate-error" hidden aria-live="polite"></p>
-        <p class="studio-hint">The desk has its own passphrase — not the one for the cases.</p>
+        <p class="studio-hint">Uses PUBLISH_PASSPHRASE, separate from the private cases gate.</p>
       </form>
     </div>
 
@@ -81,16 +43,14 @@ const titleByPath = Object.fromEntries(
       <p id="studio-target" class="tally" aria-live="polite">Checking the repository…</p>
 
       <form id="studio-form" class="studio">
-        {/* Opening a published post. Hidden until the list arrives, so the desk
-            looks exactly as it did for anyone composing something new. */}
         <div class="studio-open" id="st-open" hidden>
           <label for="st-open-pick">Open a published post</label>
           <div class="studio-open-row">
             <select id="st-open-pick">
               <option value="">— new post —</option>
             </select>
-            <button class="jump" type="button" id="st-open-go">Load</button>
-            <button class="jump" type="button" id="st-open-new" hidden>Stop editing</button>
+            <button class="btn btn-secondary" type="button" id="st-open-go">Load</button>
+            <button class="btn-secondary" type="button" id="st-open-new" hidden>Stop editing</button>
           </div>
           <p class="studio-note" id="st-open-note" hidden></p>
         </div>
@@ -117,14 +77,16 @@ const titleByPath = Object.fromEntries(
           </p>
 
           <p class="studio-field studio-field-wide">
-            <label for="st-slug">Slug <span class="studio-note" id="st-slug-auto">from the title</span></label>
+            <label for="st-slug">
+              Slug <span class="studio-note" id="st-slug-auto">derived from title</span>
+            </label>
             <input id="st-slug" name="slug" type="text" autocomplete="off" spellcheck="false" />
             <span class="studio-error" data-error-for="slug" hidden></span>
           </p>
 
           <p class="studio-field studio-field-wide">
             <label for="st-excerpt">
-              Excerpt <span class="studio-note">left empty, the opening paragraph is used</span>
+              Excerpt <span class="studio-note">defaults to opening paragraph if empty</span>
             </label>
             <textarea id="st-excerpt" name="excerpt" rows="2"></textarea>
             <span class="studio-error" data-error-for="excerpt" hidden></span>
@@ -142,20 +104,22 @@ const titleByPath = Object.fromEntries(
           </p>
         </div>
 
-        <div class="filters studio-tabs" role="group" aria-label="Editor mode">
-          <button type="button" data-mode="write" aria-pressed="true">Write</button>
-          <button type="button" data-mode="preview" aria-pressed="false">Preview</button>
+        <div class="studio-tabs-row">
+          <div class="filters studio-tabs" role="group" aria-label="Editor mode">
+            <button type="button" data-mode="write" aria-pressed="true">Write</button>
+            <button type="button" data-mode="preview" aria-pressed="false">Preview</button>
+          </div>
           <span class="studio-count" id="st-count">0 words</span>
         </div>
 
         <div id="st-write">
-          <label class="studio-sr" for="st-body">Markdown</label>
+          <label class="sr-only" for="st-body">Markdown</label>
           <textarea
             id="st-body"
             name="body"
             rows="24"
             spellcheck="false"
-            placeholder="Paste markdown here. A whole .md file works — the frontmatter is read into the fields above."
+            placeholder="Paste markdown here. A full .md file works — frontmatter populates the fields above."
           ></textarea>
           <span class="studio-error" data-error-for="body" hidden></span>
         </div>
@@ -167,20 +131,20 @@ const titleByPath = Object.fromEntries(
         </div>
 
         <div class="studio-bar">
-          <button class="btn" type="submit" id="st-publish"><span>Publish</span></button>
+          <button class="btn" type="submit" id="st-publish">Publish</button>
           <label class="studio-replace">
             <input type="checkbox" id="st-replace" />
-            replace if it exists
+            Replace if it exists
           </label>
-          <button class="jump" type="button" id="st-copy">Copy the .md file</button>
-          <button class="jump" type="button" id="st-clear">Discard draft</button>
-          <button class="jump" type="button" id="st-lock">Lock the desk</button>
+          <button class="inline-link" type="button" id="st-copy">Copy .md file</button>
+          <button class="inline-link" type="button" id="st-clear">Discard draft</button>
+          <button class="inline-link" type="button" id="st-lock">Lock desk</button>
         </div>
 
         <p id="st-status" class="studio-status" hidden aria-live="polite"></p>
       </form>
     </div>
-  </div>
+  </section>
 </Base>
 
 <script define:vars={{ titleByPath }}>
@@ -237,19 +201,6 @@ const titleByPath = Object.fromEntries(
   const previewBody = document.getElementById('st-preview-body')!;
   const tabs = document.querySelectorAll<HTMLButtonElement>('.studio-tabs button');
 
-  /**
-   * Today's date, as the author's calendar has it.
-   *
-   * This used to be computed in the frontmatter — on a prerendered page, so it froze
-   * at whatever day the site was last deployed. The field then offered a stale date
-   * that looked plausible, and anything published without noticing carried it: the
-   * build in front of me was thirteen days behind. It was also built from
-   * toISOString(), which is UTC, so a deploy at 01:00 in Helsinki already stamped the
-   * previous day.
-   *
-   * Local date parts, in the browser, at load. `dateTouched` keeps the author's own
-   * choice safe from the refresh below.
-   */
   const localToday = () => {
     const d = new Date();
     const pad = (n: number) => String(n).padStart(2, '0');
@@ -258,7 +209,6 @@ const titleByPath = Object.fromEntries(
 
   let dateTouched = false;
 
-  /** the studio is a tab people leave open; a date typed yesterday should not ship today */
   function refreshDate() {
     if (dateTouched) return;
     date.value = localToday();
@@ -273,31 +223,18 @@ const titleByPath = Object.fromEntries(
   });
 
   const DRAFT_KEY = 'studio-draft-v1';
-  /** the slug follows the title until it is edited by hand */
   let slugTouched = false;
-  /** the last valid composed file, for the copy-out fallback */
   let composed: string | null = null;
 
-  /**
-   * The post being edited, as it was on disk when it was opened.
-   *
-   * Held so the desk can tell the difference between "replace this post" and
-   * "write a new one" — which is the same distinction the filename makes, and
-   * the one that produced a duplicate when it was left to the author to
-   * remember. Null means composing something new.
-   */
   type Editing = { path: string; source: string; date: string; slug: string; title: string };
   let editing: Editing | null = null;
 
   const DIR: Record<string, string> = { essay: 'essays', newsletter: 'newsletter' };
 
-  /** the path the fields would write to right now — the client's copy of filePath() */
   function currentPath() {
     const dir = DIR[source.value] ?? 'essays';
     return `src/content/writing/${dir}/${date.value}-${slug.value}.md`;
   }
-
-  /* ---------- helpers ---------- */
 
   function fields(): Fields {
     return {
@@ -321,7 +258,6 @@ const titleByPath = Object.fromEntries(
     status.textContent = message;
   }
 
-  /** links have to be built rather than interpolated — the URLs come from JSON */
   function sayWithLinks(message: string, links: { href: string; text: string }[]) {
     status.hidden = false;
     status.dataset.kind = 'ok';
@@ -329,7 +265,7 @@ const titleByPath = Object.fromEntries(
     links.forEach((link, i) => {
       if (i > 0) status.append(' · ');
       const a = document.createElement('a');
-      a.className = 'jump';
+      a.className = 'inline-link';
       a.href = link.href;
       a.textContent = link.text;
       if (link.href.startsWith('http')) {
@@ -371,15 +307,11 @@ const titleByPath = Object.fromEntries(
     count.textContent = `${words.toLocaleString('en-GB')} word${words === 1 ? '' : 's'}`;
   }
 
-  /* ---------- draft ---------- */
-
-  // Two thousand words should survive a reload. The draft is local to this
-  // browser and is cleared once the post is committed.
   function saveDraft() {
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...fields(), slugTouched, editing }));
     } catch {
-      /* private mode — the draft simply isn't kept */
+      /* private mode */
     }
   }
 
@@ -401,8 +333,6 @@ const titleByPath = Object.fromEntries(
       body.value = draft.body ?? '';
       slugTouched = Boolean(draft.slugTouched);
       slugAuto.hidden = slugTouched;
-      // an interrupted edit resumes as an edit; otherwise a reload would turn it
-      // back into a new post and the next publish would duplicate it
       editing = draft.editing ?? null;
       if (editing) {
         replace.checked = true;
@@ -413,21 +343,20 @@ const titleByPath = Object.fromEntries(
       reflectEditing();
       updateCount();
       if (draft.body) {
-        say(editing ? `Draft restored — still editing ${editing.path}.` : 'Draft restored from this browser.', 'note');
+        say(
+          editing ? `Draft restored — still editing ${editing.path}.` : 'Draft restored from this browser.',
+          'note',
+        );
       }
     } catch {
-      /* an unreadable draft is not worth blocking the editor for */
+      /* ignore corrupt draft */
     }
   }
-
-  /* ---------- opening a published post ---------- */
 
   const titles: Record<string, string> = (window as any).__studioTitles ?? {};
 
   type Row = { path: string; source: string; date: string; slug: string };
 
-  /** "20 Aug 2026 · The Benchmarkolypse…" — the date first, because that is what
-   *  distinguishes two posts on the same subject */
   function rowLabel(row: Row) {
     const [y, m, d] = row.date.split('-').map(Number);
     const when = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', {
@@ -443,7 +372,7 @@ const titleByPath = Object.fromEntries(
     let rows: Row[];
     try {
       const res = await fetch('/api/posts', { headers: { accept: 'application/json' } });
-      if (!res.ok) return; // the desk still composes; opening is the extra
+      if (!res.ok) return;
       const data = (await res.json()) as { posts?: Row[] };
       rows = data.posts ?? [];
     } catch {
@@ -478,18 +407,6 @@ const titleByPath = Object.fromEntries(
     if (editing) openPick.value = editing.path;
   }
 
-  /**
-   * The path this publish will replace, or null for a new post.
-   *
-   * Sent to the server as `editPath`, which makes the filename explicit instead
-   * of recomposed — the only way to replace the seven posts whose names predate
-   * the slug rule, since validate() would slugify `personality_ai` into
-   * `personality-ai` and write a second file.
-   *
-   * Null the moment the fields no longer describe the open post: at that point
-   * the author is writing a new post, and saying otherwise would pin the
-   * filename to a date the frontmatter no longer carries.
-   */
   function pinnedPath() {
     return editing && currentPath() === editing.path ? editing.path : null;
   }
@@ -506,22 +423,10 @@ const titleByPath = Object.fromEntries(
       openNote.dataset.kind = 'ok';
       openNote.textContent = `Editing ${editing.path} — publishing replaces it in place.`;
     } else {
-      /**
-       * The identity moved. This is the duplicate, caught before it is made:
-       * the date or the slug or the form has changed, so publishing would write
-       * a second file and leave the first one live at its own URL.
-       */
       openNote.dataset.kind = 'bad';
       openNote.textContent =
         `The date, slug or form has changed. Publishing now writes a NEW post at ${now} ` +
-        `and leaves ${editing.path} where it is. Put them back to edit in place, or press ` +
-        `“Stop editing” if a new post is what you want.`;
-      /**
-       * Replace was ticked when the post was opened, and it no longer points at
-       * the post it was ticked for. Left ticked, one click would overwrite
-       * whatever happens to sit at the new path — a different post, if the new
-       * date and slug collide with one. Untick it and let the 409 ask.
-       */
+        `and leaves ${editing.path} where it is. Restore them to edit in place, or click “Stop editing”.`;
       replace.checked = false;
     }
   }
@@ -529,8 +434,13 @@ const titleByPath = Object.fromEntries(
   async function openPost(path: string) {
     const dirty = body.value.trim().length > 0 || title.value.trim().length > 0;
     if (dirty && !editing && !confirm('Replace what is in the editor with that post?')) return;
-    if (dirty && editing && editing.path !== path &&
-        !confirm('Discard the edits to the open post and load that one instead?')) return;
+    if (
+      dirty &&
+      editing &&
+      editing.path !== path &&
+      !confirm('Discard edits to the open post and load that one instead?')
+    )
+      return;
 
     openGo.disabled = true;
     say('Opening…', 'note');
@@ -560,15 +470,6 @@ const titleByPath = Object.fromEntries(
       slug.value = f.slug ?? '';
       body.value = f.body ?? '';
 
-      /**
-       * Both latches go down, and this is the whole point of the feature.
-       *
-       * The date field refreshes itself to today until it is touched, and the
-       * slug follows the title until it is typed in. Filling them in code fires
-       * neither event, so without these two lines opening a post from August and
-       * switching tabs would quietly stamp it today, and fixing a typo in the
-       * title would move its URL.
-       */
       dateTouched = true;
       slugTouched = true;
       slugAuto.hidden = true;
@@ -590,7 +491,7 @@ const titleByPath = Object.fromEntries(
 
       const drift =
         data.frontmatterDate && data.frontmatterDate !== f.date
-          ? ` Its frontmatter says ${data.frontmatterDate}; the filename wins, so the date shown is ${f.date}.`
+          ? ` Frontmatter says ${data.frontmatterDate}; filename wins, so date shown is ${f.date}.`
           : '';
       say(`Opened ${editing.path}. Publishing replaces it.${drift}`, 'ok');
     } catch {
@@ -623,8 +524,6 @@ const titleByPath = Object.fromEntries(
     say('No longer editing. Publishing will write a new post.', 'note');
   });
 
-  /* ---------- gate ---------- */
-
   async function checkConfig() {
     let res: Response;
     try {
@@ -638,25 +537,23 @@ const titleByPath = Object.fromEntries(
 
     if (res.status === 503) {
       authError.textContent =
-        'No studio passphrase is configured on the server, so the desk cannot be opened. Set PUBLISH_PASSPHRASE.';
+        'No studio passphrase is configured on the server. Set PUBLISH_PASSPHRASE.';
       authError.hidden = false;
       return;
     }
-    if (!res.ok) return; // 401: stay on the gate
+    if (!res.ok) return;
 
     gate.hidden = true;
     studio.hidden = false;
 
     if (data.ready) {
-      target.textContent = `Commits to ${data.repo} on ${data.branch} · live after the rebuild`;
+      target.textContent = `Commits to ${data.repo} on ${data.branch} — live after rebuild`;
     } else {
-      target.textContent = String(
-        data.message ?? 'Publishing is not configured on the server.',
-      );
+      target.textContent = String(data.message ?? 'Publishing is not configured on the server.');
       target.dataset.kind = 'bad';
       publish.disabled = true;
       say(
-        'Publishing is off, but Preview and “Copy the .md file” still work — paste the file into the repo by hand.',
+        'Publishing is off, but Preview and Copy .md file still work — paste the file into the repo by hand.',
         'note',
       );
     }
@@ -699,21 +596,14 @@ const titleByPath = Object.fromEntries(
     }
   });
 
-  /* ---------- paste of a whole file ---------- */
-
   body.addEventListener('paste', (event) => {
     const text = event.clipboardData?.getData('text/plain') ?? '';
-    if (!/^\s*---\r?\n/.test(text)) return; // an ordinary paste, leave it alone
+    if (!/^\s*---\r?\n/.test(text)) return;
 
     event.preventDefault();
     void adoptFile(text);
   });
 
-  /**
-   * A pasted .md file is split by the server, using the same parser the
-   * collection's own files were written with, and the frontmatter lands in the
-   * fields instead of being rendered as a stray table.
-   */
   async function adoptFile(text: string) {
     try {
       const res = await fetch('/api/preview', {
@@ -733,10 +623,6 @@ const titleByPath = Object.fromEntries(
       if (f.title) title.value = f.title;
       if (f.date) {
         date.value = f.date;
-        // Without this the refresh-on-tab-focus below would overwrite a pasted
-        // file's own date with today's, which is how a post gets published twice
-        // at two URLs. Setting .value in code fires no input event, so the latch
-        // has to be set by hand.
         dateTouched = true;
       }
       if (f.source) source.value = f.source;
@@ -748,21 +634,16 @@ const titleByPath = Object.fromEntries(
       saveDraft();
       reflectEditing();
       say(
-        data.found
-          ? 'Frontmatter read into the fields. Check the date and the slug.'
-          : 'Pasted.',
+        data.found ? 'Frontmatter read into the fields. Check the date and slug.' : 'Pasted.',
         'note',
       );
     } catch {
-      // the paste must not be lost because a round trip failed
       body.value = text;
       updateCount();
       saveDraft();
-      say('Pasted as-is — the frontmatter could not be read. Fill the fields by hand.', 'bad');
+      say('Pasted as-is — frontmatter could not be read. Fill the fields by hand.', 'bad');
     }
   }
-
-  /* ---------- preview ---------- */
 
   async function renderPreview() {
     previewBody.textContent = 'Rendering…';
@@ -786,9 +667,6 @@ const titleByPath = Object.fromEntries(
         return;
       }
 
-      // The author's own markdown, rendered by the site's own processor. Raw
-      // HTML in a post is legitimate and is passed through here as the real page
-      // would pass it through.
       previewBody.innerHTML = data.html ?? '';
       composed = data.file ?? null;
       showErrors(data.errors ?? {});
@@ -807,8 +685,6 @@ const titleByPath = Object.fromEntries(
       if (preview) void renderPreview();
     });
   });
-
-  /* ---------- publish ---------- */
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -842,14 +718,8 @@ const titleByPath = Object.fromEntries(
         try {
           localStorage.removeItem(DRAFT_KEY);
         } catch {
-          /* nothing to clear */
+          /* ignore */
         }
-        /**
-         * A post just published is a post that can be edited, so the picker has
-         * to know about it — and the desk stays on it rather than silently
-         * becoming "new post" again, which is what made the second publish of an
-         * edited draft write a duplicate.
-         */
         if (data.path) {
           editing = {
             path: data.path,
@@ -864,10 +734,10 @@ const titleByPath = Object.fromEntries(
         void loadPostList();
 
         sayWithLinks(
-          `${data.replaced ? 'Replaced' : 'Committed'} ${data.path} as ${data.commit?.sha}. It goes live at the URL below once the deploy finishes — usually a couple of minutes.`,
+          `${data.replaced ? 'Replaced' : 'Committed'} ${data.path} as ${data.commit?.sha}. Live once rebuild finishes.`,
           [
             { href: data.url ?? '/writing', text: data.url ?? '/writing' },
-            ...(data.commit?.url ? [{ href: data.commit.url, text: 'the commit ↗' }] : []),
+            ...(data.commit?.url ? [{ href: data.commit.url, text: 'View commit' }] : []),
           ],
         );
         return;
@@ -875,14 +745,13 @@ const titleByPath = Object.fromEntries(
 
       if (res.status === 422 && data.errors) {
         showErrors(data.errors);
-        say('The post is not publishable yet — see the fields above.', 'bad');
+        say('The post is not publishable yet — check the highlighted fields.', 'bad');
       } else if (res.status === 409 && data.reason === 'gone') {
-        // the branch moved under an open desk; committing would resurrect it
         say(data.message ?? 'The post being edited is no longer there.', 'bad');
       } else if (res.status === 409) {
         replace.checked = false;
         say(
-          `${data.message ?? 'That path is taken.'} Tick “replace if it exists” to overwrite ${data.path ?? 'it'}.`,
+          `${data.message ?? 'That path is taken.'} Tick “Replace if it exists” to overwrite ${data.path ?? 'it'}.`,
           'bad',
         );
       } else if (res.status === 401) {
@@ -901,11 +770,9 @@ const titleByPath = Object.fromEntries(
     }
   });
 
-  /* ---------- small actions ---------- */
-
   copyBtn.addEventListener('click', async () => {
     if (!composed) {
-      await renderPreview(); // composing the file is a side effect of validating it
+      await renderPreview();
       if (!composed) {
         say('The file cannot be composed until the fields validate.', 'bad');
         return;
@@ -913,18 +780,18 @@ const titleByPath = Object.fromEntries(
     }
     try {
       await navigator.clipboard.writeText(composed);
-      say('The complete .md file is on the clipboard.', 'ok');
+      say('Complete .md file copied to clipboard.', 'ok');
     } catch {
-      say('The clipboard was refused. Use Preview and copy from there.', 'bad');
+      say('Clipboard was refused. Use Preview and copy from there.', 'bad');
     }
   });
 
   clearBtn.addEventListener('click', () => {
-    if (!confirm('Discard this draft? It is not recoverable.')) return;
+    if (!confirm('Discard this draft? It cannot be recovered.')) return;
     try {
       localStorage.removeItem(DRAFT_KEY);
     } catch {
-      /* nothing to clear */
+      /* ignore */
     }
     form.reset();
     slugTouched = false;
@@ -936,11 +803,10 @@ const titleByPath = Object.fromEntries(
   });
 
   lockBtn.addEventListener('click', async () => {
-    // The draft stays in this browser; only the grant is given up.
     await fetch('/api/studio-auth', { method: 'DELETE' }).catch(() => undefined);
     studio.hidden = true;
     gate.hidden = false;
-    say('The desk is locked. The draft is still here.', 'note');
+    say('The desk is locked. Your local draft is preserved.', 'note');
   });
 
   slug.addEventListener('input', () => {
@@ -951,7 +817,6 @@ const titleByPath = Object.fromEntries(
 
   title.addEventListener('input', () => {
     syncSlug();
-    // the title moves the slug, and the slug is half the identity
     reflectEditing();
   });
   date.addEventListener('input', reflectEditing);
@@ -964,8 +829,6 @@ const titleByPath = Object.fromEntries(
     saveTimer = window.setTimeout(saveDraft, 600);
   });
 
-  // ⌘S / Ctrl-S is muscle memory in an editor; here it saves the draft rather
-  // than letting the browser offer to save the page.
   document.addEventListener('keydown', (event) => {
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's' && !studio.hidden) {
       event.preventDefault();

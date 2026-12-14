@@ -1,32 +1,22 @@
 ---
-import Plate from './Plate.astro';
 /**
- * A spread. The head sits in the gutter with a stamped page tab; the body runs
- * in the wide column. No "01 / Cases" mono kicker — that pattern was doing the
- * work of looking designed rather than being useful.
+ * Asymmetric section band: sticky-capable heading rail on the left,
+ * content column on the right. No eyebrow labels or non-sequential numbers.
  */
 interface Props {
-  num: string;
   title: string;
   note?: string;
   id?: string;
-  /**
-   * A plate in the head column. Opt-in, because the rail only has room to spare
-   * where the head is short — on the homepage, where every section is a spread and
-   * the column would otherwise be empty below the note.
-   */
-  plate?: boolean;
 }
-const { num, title, note, id, plate = false } = Astro.props;
+
+const { title, note, id } = Astro.props;
 ---
 
 <section class="section" id={id}>
   <div class="section-grid">
-    <div class="section-head" data-set>
-      <p class="section-num">p. {num}</p>
-      <h2 class="section-title" data-magnet>{title}</h2>
+    <div class="section-head">
+      <h2 class="section-title">{title}</h2>
       {note && <p class="section-note">{note}</p>}
-      {plate && <Plate seed={`section:${title}`} size={112} variant="poster" class="section-plate" />}
     </div>
     <div class="section-body">
       <slot />

@@ -2,13 +2,35 @@
 import site from '../data/site.json';
 ---
 
-<p class="lede" data-set>
-  I work with founders, research teams, and people building AI products. If you are
-  working on something involving AI agents or user representation, tell me what you
-  are trying to do.
+<p class="lede">
+  I work with founders, research teams, and engineering leaders building AI tools or
+  evaluating how models represent people. Write with what you are working on.
 </p>
 
-<div class="cover-actions" data-set style="--set-delay:80ms">
+<div class="opening-actions">
   <a class="btn" href={`mailto:${site.email}`}>{site.cta}</a>
-  <a class="btn btn-out" href={site.cv}>Download CV</a>
+  <a class="inline-link" href={site.cv}>Download CV</a>
+  <button
+    type="button"
+    class="inline-link"
+    id="copy-email-btn"
+    data-email={site.email}
+  >
+    Copy email
+  </button>
 </div>
+
+<script>
+  const btn = document.getElementById('copy-email-btn') as HTMLButtonElement | null;
+  btn?.addEventListener('click', () => {
+    const addr = btn.dataset.email ?? '';
+    navigator.clipboard
+      ?.writeText(addr)
+      .then(() => {
+        document.dispatchEvent(
+          new CustomEvent('site:toast', { detail: { text: `Copied ${addr}` } }),
+        );
+      })
+      .catch(() => {});
+  });
+</script>

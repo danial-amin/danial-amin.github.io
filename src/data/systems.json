@@ -1,5 +1,14 @@
 [
   {
+    "id": "isotanta",
+    "name": "Isotanta",
+    "blurb": "Open-source crowdsourced LLM benchmarking platform where questions come from practitioners and models are tested across repeated random samples.",
+    "url": "https://www.isotanta.com",
+    "status": "live",
+    "why": "Single-pass general leaderboards saturate quickly and rarely reflect real tasks. Isotanta (iso + Finnish otanta, sampling) lets practitioners contribute questions and compares models over repeated random samples.",
+    "built": "Public standings requiring repeated runs, practitioner-submitted evaluation tasks, transparent scoring rules, and an open-source codebase paired with arXiv:2609.23201."
+  },
+  {
     "id": "inkwell",
     "name": "Inkwell",
     "blurb": "A private journal that suggests writing prompts without writing the entries for you.",

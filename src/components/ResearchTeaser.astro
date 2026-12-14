@@ -1,48 +1,71 @@
 ---
-import { selected, cite } from '../lib/publications';
+import { selected, cite, tally } from '../lib/publications';
 import news from '../data/news.json';
-import site from '../data/site.json';
 import { academicHome } from '../lib/origins';
 import { keepWordsWhole } from '../lib/type';
 
-/**
- * The three that should meet a reader first.
- *
- * This used to be `publications.slice(0, 3)`, and publications.json is sorted by
- * year then title — so the homepage led with whichever paper happened to sort
- * first, which was an under-review submission. The order is now stated in the
- * data (`selected`) rather than fallen into.
- */
-const top = selected.slice(0, 3);
+const top = selected.slice(0, 4);
 const latest = news[0];
 ---
 
-<ul class="listing" data-run>
+<ul class="ledger">
   {
-    top.map((p, i) => (
-      <li style={`--i:${i}`}>
-        <div class="entry" data-lift>
-          <span class="entry-num">{String(i + 1).padStart(2, '0')}</span>
-          <span class="entry-title" style="font-family:var(--body);font-weight:700;font-size:1rem;text-transform:none">
-            {keepWordsWhole(p.title)}
+    top.map((p) => (
+      <li>
+        <div class="index-row">
+          <span class="index-meta">{cite(p)}</span>
+          <span class="index-main">
+            <span class="index-title">{keepWordsWhole(p.title)}</span>
+            <p class="index-blurb">
+              {p.status}
+              {p.doi && (
+                <>
+                  {' · '}
+                  <a
+                    href={`https://doi.org/${p.doi}`}
+                    rel="noopener noreferrer"
+                    target="_blank"
+                    class="mono"
+                  >
+                    doi:{p.doi}
+                  </a>
+                </>
+              )}
+            </p>
           </span>
-          <span class="entry-meta">{cite(p)}</span>
-          <p class="entry-blurb">{p.status}</p>
         </div>
       </li>
     ))
   }
 </ul>
 
-{latest && (
-  <div class="crosslink" data-set>
-    <p class="field-key">Latest · {latest.date}</p>
-    <p>{latest.text}</p>
-  </div>
-)}
+{
+  latest && (
+    <div class="callout">
+      <p class="callout-label">Latest · {latest.date}</p>
+      <p>
+        <strong>{latest.title}:</strong> {latest.text}{' '}
+        {latest.url && (
+          <a href={latest.url} rel="noopener noreferrer" target="_blank">
+            Read update
+          </a>
+        )}
+      </p>
+    </div>
+  )
+}
 
-<p style="margin:1.4rem 0 0" data-set>
-  <a class="jump" href={academicHome} rel="noopener noreferrer" target="_blank">
-    Full academic record ↗
+<p class="section-more">
+  <a class="inline-link" href="/research">
+    All {tally.total} works ({tally.landed} peer-reviewed, {tally.preprints} preprints, {tally.inReview} in review)
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M3.5 8h9M8.5 4l4 4-4 4" />
+    </svg>
+  </a>
+  <a class="inline-link is-ext" href={academicHome} rel="noopener noreferrer" target="_blank">
+    Academic site
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <path d="M5 11L11 5M6.5 5H11V9.5" />
+    </svg>
   </a>
 </p>

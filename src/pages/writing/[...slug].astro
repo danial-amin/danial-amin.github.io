@@ -4,12 +4,9 @@ import { render } from 'astro:content';
 import { getWriting, fullVersionOf, type Post } from '../../lib/writing';
 import { ACADEMIC_IS_LOCAL, ACADEMIC_IS_CANONICAL } from '../../lib/origins';
 import { keepWordsWhole } from '../../lib/type';
-import Plate from '../../components/Plate.astro';
 import site from '../../data/site.json';
 
 export async function getStaticPaths() {
-  // Every post keeps its own URL, including alternates, so nothing 404s and
-  // links already shared on LinkedIn keep resolving.
   const { all } = await getWriting();
   return all.map((post) => ({ params: { slug: post.id }, props: { post } }));
 }
@@ -22,22 +19,9 @@ const isCanonical = canonical.id === post.id;
 const alternates = alternatesFor.get(post.id) ?? [];
 
 const { Content, headings } = await render(post);
-const isNewsletter = post.data.source === 'newsletter';
-/** masthead label, e.g. "AI Pulse & Data Waves" */
 const label = (p: Post) => (p.data.source === 'newsletter' ? site.newsletterName : 'Essay');
-/** lowercase form that reads correctly inside a sentence */
 const inline = (p: Post) => (p.data.source === 'newsletter' ? 'newsletter' : 'essay');
 
-/**
- * Pinned to UTC on purpose.
- *
- * A frontmatter `date: 2026-08-06` is a calendar day, but zod coerces it to an
- * instant — midnight UTC — and formatting an instant without a zone uses whatever
- * zone the renderer happens to be in. These pages are prerendered, so that is the
- * build machine: Railway is UTC and the dates come out right today, but a build
- * anywhere west of UTC would silently print every post a day early (New York and
- * Los Angeles both render that date as 5 August). UTC in, UTC out.
- */
 function fmt(d: Date) {
   return d.toLocaleDateString('en-GB', {
     timeZone: 'UTC',
@@ -47,21 +31,9 @@ function fmt(d: Date) {
   });
 }
 
-// Point search engines at the fuller version of a duplicated topic.
 const canonicalPath = `/writing/${canonical.id}`;
-
-// If the long version lives on the academic site, that is the canonical home of
-// this piece and this page is explicitly the extract — but only while the sister
-// site is at its permanent address. See ACADEMIC_IS_CANONICAL.
 const full = fullVersionOf(post);
 const here = (post.body ?? '').trim().split(/\s+/).filter(Boolean).length;
-
-/**
- * The extracts carry no headings, so the rail holds what is actually useful on
- * this page instead: the length, the link to the full version, and the other
- * form of the same topic. That is what lets the page use the full shell width
- * rather than leaving a 40% margin beside a narrow column.
- */
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 ---
 
@@ -73,12 +45,13 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 >
   <article class="piece">
     <header class="piece-head">
-      <div class="piece-mark">
-        <Plate seed={post.id} size={64} />
-        <p class="typed">{label(post)}</p>
-      </div>
-      <h1 class="cover-name piece-title">{keepWordsWhole(post.data.title)}</h1>
-      {post.data.excerpt && <p class="cover-line piece-deck">{post.data.excerpt}</p>}
+      <nav class="crumb" aria-label="Breadcrumb">
+        <a href="/writing">Writing</a>
+        <span aria-hidden="true">/</span>
+        <span>{label(post)}</span>
+      </nav>
+      <h1 class="piece-title">{keepWordsWhole(post.data.title)}</h1>
+      {post.data.excerpt && <p class="piece-deck">{post.data.excerpt}</p>}
     </header>
 
     <div class="piece-grid">
@@ -109,7 +82,12 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
         {
           full && (
             <p class="piece-cta">
-              <a class="btn" href={full.url} rel="noopener" target="_blank">Read it in full ↗</a>
+              <a class="btn" href={full.url} rel="noopener noreferrer" target="_blank">
+                Read full essay
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="width:14px;height:14px" aria-hidden="true">
+                  <path d="M5 11L11 5M6.5 5H11V9.5" />
+                </svg>
+              </a>
               {ACADEMIC_IS_LOCAL && <span class="local-note">local: {full.url}</span>}
             </p>
           )
@@ -117,8 +95,8 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 
         {
           toc.length > 0 && (
-            <nav class="piece-toc" aria-label="Contents">
-              <p class="piece-rail-h">Contents</p>
+            <nav class="piece-toc" aria-label="Table of contents">
+              <p class="piece-rail-h">On this page</p>
               <ol>
                 {toc.map((h) => (
                   <li class:list={[h.depth === 3 && 'is-sub']}>
@@ -158,7 +136,7 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
           post.data.linkedinUrl && (
             <p class="piece-rail-note">
               <a href={post.data.linkedinUrl} rel="noopener noreferrer" target="_blank">
-                View on LinkedIn ↗
+                View on LinkedIn
               </a>
             </p>
           )
@@ -166,26 +144,37 @@ const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 
         {
           post.data.tags.length > 0 && (
-            <ul class="tags">
+            <ul class="tags" style="margin-top:0">
               {post.data.tags.slice(0, 8).map((t) => <li class="tag">{t}</li>)}
             </ul>
           )
         }
 
-        <p class="piece-rail-note"><a class="jump" href="/writing">← All writing</a></p>
+        <p class="piece-rail-note">
+          <a class="inline-link" href="/writing">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M12.5 8h-9M7.5 4l-4 4 4 4" />
+            </svg>
+            All writing
+          </a>
+        </p>
       </aside>
 
-      <div class:list={['prose', isNewsletter && 'prose-mirror']}>
+      <div class="prose">
         <Content />
 
         {
           full && (
-            <aside class="crosslink">
-              <p class="field-key">Continue</p>
+            <aside class="callout">
+              <p class="callout-label">
+                Extract / {here.toLocaleString('en-GB')} of {full.words.toLocaleString('en-GB')} words
+              </p>
               <p>
-                This is an extract of {here.toLocaleString('en-GB')} words from a{' '}
-                {full.words.toLocaleString('en-GB')}-word essay. Read the full version on{' '}
-                <a href={full.url} rel="noopener" target="_blank">my academic site ↗</a>
+                This page carries the opening extract. Read the complete essay on{' '}
+                <a href={full.url} rel="noopener noreferrer" target="_blank">
+                  my academic site
+                </a>
+                .
               </p>
             </aside>
           )

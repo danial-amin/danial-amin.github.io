@@ -96,7 +96,12 @@ async function loadDocs() {
     const dir = path.join(ROOT, sub);
     for (const f of (await readdir(dir)).filter((n) => n.endsWith('.md'))) {
       let raw = await readFile(path.join(dir, f), 'utf8');
-      const title = /^title:\s*(.+)$/m.exec(raw)?.[1]?.trim().replace(/^["']|["']$/g, '') ?? f;
+      const title =
+        /^title:\s*(.+)$/m
+          .exec(raw)?.[1]
+          ?.trim()
+          .replace(/^["']|["']$/g, '')
+          .replace(/\\(["'])/g, '$1') ?? f;
       // frontmatter, code, urls, inline markup
       raw = raw.replace(/^---[\s\S]*?\n---/, ' ');
       raw = raw.replace(/```[\s\S]*?```/g, ' ').replace(/`[^`]*`/g, ' ');

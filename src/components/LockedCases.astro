@@ -1,26 +1,18 @@
 ---
 /**
- * Gate for the confidential cases.
- *
- * Nothing sensitive is rendered here. No titles, no outcomes, not even a count
- * — the markup is a form and an empty container. The cases live in
- * src/server/locked-cases.json, are read only by /api/unlock, and reach the
- * browser only after the server has checked the passphrase.
- *
- * The previous version server-rendered every locked title and outcome into a
- * `hidden` div and compared a SHA-256 hash that was published in the HTML, so
- * the content was readable with View Source and the hash was brute-forceable
- * offline.
+ * Server-verified gate for confidential client engagements.
+ * Cases live in src/server/locked-cases.json and reach the browser only
+ * after /api/unlock validates the passphrase.
  */
 ---
 
-<p class="lede" data-set>
-  Some client work is private. Enter the passphrase to view the case details.
-  The server checks access before anything is shown.
+<p class="lede">
+  Some client engagements are private. Enter the passphrase to inspect the case summaries.
+  Access is checked on the server before any details are returned.
 </p>
 
-<div id="locked-gate" class="gate" data-set>
-  <form id="locked-form" >
+<div id="locked-gate" class="gate">
+  <form id="locked-form">
     <label for="locked-pass">Passphrase</label>
     <div class="gate-row">
       <input
@@ -28,29 +20,27 @@
         name="passphrase"
         type="password"
         autocomplete="current-password"
+        placeholder="Enter passphrase"
         required
       />
-      <button class="btn" type="submit" id="locked-submit"><span>Unlock</span></button>
+      <button class="btn" type="submit" id="locked-submit">Unlock cases</button>
     </div>
     <p id="locked-error" class="gate-error" hidden aria-live="polite"></p>
   </form>
 
-  <ul class="listing gate-blur" aria-hidden="true">
-    <li>
-      <div class="entry">
-        <span class="entry-num">··</span>
-        <span class="entry-title">Confidential engagement</span>
-        <span class="entry-meta">locked</span>
-        <p class="entry-blurb">Enter the passphrase to view the details.</p>
-      </div>
-    </li>
-  </ul>
+  <p class="gate-preview">
+    Need access for an interview or advisory discussion? Email me for a temporary passphrase.
+  </p>
 </div>
 
 <div id="locked-content" hidden>
-  <ul class="listing" id="locked-list"></ul>
-  <p style="margin-top:1.6rem">
-    <button class="jump" type="button" id="locked-relock"> ← Lock again
+  <ul class="ledger" id="locked-list"></ul>
+  <p class="section-more">
+    <button class="inline-link" type="button" id="locked-relock">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <path d="M12.5 8h-9M7.5 4l-4 4 4 4" />
+      </svg>
+      Lock private cases
     </button>
   </p>
 </div>
@@ -76,29 +66,28 @@
   function render(cases: Case[]) {
     if (!list || !gate || !content) return;
     list.innerHTML = '';
-    cases.forEach((c, i) => {
+    cases.forEach((c) => {
       const li = document.createElement('li');
       const row = document.createElement('div');
-      row.className = 'entry';
-      row.setAttribute('data-lift', '');
-
-      const idx = document.createElement('span');
-      idx.className = 'entry-num';
-      idx.textContent = String(i + 1).padStart(2, '0');
-
-      const title = document.createElement('span');
-      title.className = 'entry-title';
-      title.textContent = c.title;
+      row.className = 'index-row';
 
       const meta = document.createElement('span');
-      meta.className = 'entry-meta';
+      meta.className = 'index-meta';
       meta.textContent = c.year;
 
+      const main = document.createElement('span');
+      main.className = 'index-main';
+
+      const title = document.createElement('span');
+      title.className = 'index-title';
+      title.textContent = c.title;
+
       const blurb = document.createElement('p');
-      blurb.className = 'entry-blurb';
+      blurb.className = 'index-blurb';
       blurb.textContent = c.outcome;
 
-      row.append(idx, title, meta, blurb);
+      main.append(title, blurb);
+      row.append(meta, main);
       li.append(row);
       list.append(li);
     });
@@ -108,7 +97,10 @@
   }
 
   async function attempt(passphrase: string) {
-    if (submit) submit.disabled = true;
+    if (submit) {
+      submit.disabled = true;
+      submit.textContent = 'Checking…';
+    }
     try {
       const res = await fetch('/api/unlock', {
         method: 'POST',
@@ -125,14 +117,17 @@
       if (res.status === 429) {
         fail(`Too many attempts. Try again in ${Math.ceil((data.retryInSeconds ?? 900) / 60)} min.`);
       } else if (res.status === 503) {
-        fail('The gate is not configured on this server yet.');
+        fail('The passphrase gate is not configured on this server yet.');
       } else {
-        fail('That passphrase doesn’t match.');
+        fail('That passphrase does not match. Check the spelling and try again.');
       }
     } catch {
-      fail('Could not reach the server.');
+      fail('Could not reach the server. Check your connection and try again.');
     } finally {
-      if (submit) submit.disabled = false;
+      if (submit) {
+        submit.disabled = false;
+        submit.textContent = 'Unlock cases';
+      }
     }
   }
 
@@ -149,7 +144,6 @@
     if (input) input.value = '';
   });
 
-  // Restore a still-valid grant so a reload doesn't demand the passphrase again.
   fetch('/api/unlock', { headers: { accept: 'application/json' } })
     .then((r) => (r.ok ? r.json() : null))
     .then((d) => {

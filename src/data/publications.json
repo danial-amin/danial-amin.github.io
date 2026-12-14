@@ -85,8 +85,35 @@
   {
     "title": "Assessing Inter-Rater Agreement Among Large Language Model Judges: Evidence from Persona Evaluation Across Educational Risk Contexts",
     "venue": "TFSC",
+    "year": 2027,
+    "status": "Published, Vol. 234"
+  },
+  {
+    "title": "LLMs Cannot Be Neutral: Gender Sensitivity Across Candidates, Evaluators, and Models",
+    "venue": "arXiv",
     "year": 2026,
-    "status": "Accepted"
+    "status": "Preprint",
+    "doi": "10.48550/arXiv.2611.02692"
+  },
+  {
+    "title": "Do Not Trust the Benchmark: Limitations of General LLM Rankings and a Case for Task-Specific Evaluation",
+    "venue": "arXiv",
+    "year": 2026,
+    "status": "Preprint",
+    "doi": "10.48550/arXiv.2609.23201"
+  },
+  {
+    "title": "How to Model AI Agents as Personas?: Applying the Persona Ecosystem Playground to 41,300 Posts on Moltbook for Behavioral Insights",
+    "venue": "arXiv",
+    "year": 2026,
+    "status": "Preprint",
+    "doi": "10.48550/arXiv.2603.03140"
+  },
+  {
+    "title": "From Generation to Simulation: Responsible Use of AI Personas in Human-Centered Design and Research",
+    "venue": "CHI",
+    "year": 2026,
+    "status": "Published, Extended Abstract"
   },
   {
     "title": "Creating and Evaluating Personas Using Generative AI: A Scoping Review of 81 Articles",
@@ -146,7 +173,7 @@
     "title": "PersonaBase: Computational Resources for Advancing the Research and Practice of Data-Driven Personas",
     "venue": "NordiCHI",
     "year": 2026,
-    "status": "Accepted"
+    "status": "Published"
   },
   {
     "title": "Proposing a Quantitative Framework for Persona Set Diversity Measurement as a Pathway to Inclusive User Representation",
@@ -159,7 +186,7 @@
     "title": "Reconceptualizing the Persona Perception Scale for Non-Human Personas: A Formative Validation Study",
     "venue": "NordiCHI",
     "year": 2026,
-    "status": "Accepted"
+    "status": "Published"
   },
   {
     "title": "What Principles Do Researchers Apply When Using LLMs to Create Personas?: A Review of Prompt Design for AI-Generated Personas from Fairness and Technical Perspectives",

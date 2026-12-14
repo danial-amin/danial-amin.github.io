@@ -1,177 +1,180 @@
 ---
 /**
- * The testimonials, on a belt that keeps moving.
- *
- * Three static cards read as three static cards; this runs them past continuously,
- * which suits a section whose job is "people keep saying this" rather than "here are
- * exactly three opinions". With only three quotes a slideshow would visibly loop
- * every ten seconds, so it is a belt rather than a carousel with slides.
- *
- * Mechanics: the set is printed twice and the belt travels exactly one set width, so
- * the seam never arrives — the wrap happens while the second copy is where the first
- * one was. The two copies must tile perfectly for that, which is why the gap lives on
- * each card as a right margin instead of on the flex container: with `gap` the belt
- * would be 6 cards + 5 gaps wide and half of it would land half a gap out of step,
- * putting a visible jolt in every loop.
- *
- * It stops when a reader is likely to be reading: on hover, on keyboard focus, and on
- * the button — motion that carries text has to be stoppable (WCAG 2.2.2), and
- * hover alone does not count for that. Reduced-motion gets no animation at all and a
- * plain scrollable row instead.
+ * Borderless editorial endorsement reader.
+ * Calm, typographic, zero boxed cards, zero auto-scrolling marquee.
  */
 import testimonials from '../data/testimonials.json';
-
-/** the same quotes twice: the second copy is scenery, so it is hidden from readers */
-const passes = [
-  { copy: testimonials, hidden: false },
-  { copy: testimonials, hidden: true },
-];
-
-/**
- * The belt runs at a fixed speed, not a fixed duration.
- *
- * One pass takes `SECONDS_EACH` per card, so adding testimonials makes the loop
- * longer rather than making the cards fly past — a hardcoded 52s was right for
- * three quotes and three times too fast for ten.
- */
-const SECONDS_EACH = 17;
-const run = testimonials.length * SECONDS_EACH;
 ---
 
-<div class="ticker" data-run>
-  <div class="ticker-belt" id="quoteBelt" style={`--belt-run:${run}s`}>
+<div class="endorsements" id="endorsements">
+  <div class="endorsement-stage" id="endorsementStage">
     {
-      passes.map((pass) => (
-        <div class="ticker-pass" aria-hidden={pass.hidden ? 'true' : undefined}>
-          {pass.copy.map((t) => (
-            <blockquote class="quote" data-lift>
-              <p>“{t.quote}”</p>
-              <footer>
-                {/**
-                 * The name links to the recommendation's author, which is what makes
-                 * it checkable rather than a wall of anonymous praise. Clicking a
-                 * moving target would be hopeless, but the belt stops on hover and on
-                 * focus, so by the time a pointer or a Tab has reached the link the
-                 * card has already come to rest.
-                 */}
-                <strong>
-                  <a
-                    class="quote-who"
-                    href={t.linkedin}
-                    rel="noopener noreferrer"
-                    target="_blank"
-                    aria-label={`${t.name} on LinkedIn`}
-                  >{t.name} <span aria-hidden="true">↗</span></a>
-                </strong><br />
-                {t.role}, {t.company}
-                {/* who they are to the work — a recommendation from a manager and one
-                    from a teammate are different claims, and the data says which */}
-                <span class="quote-rel">{t.relationship}</span>
-              </footer>
-            </blockquote>
-          ))}
-        </div>
+      testimonials.map((t, i) => (
+        <blockquote
+          class="endorsement-item"
+          data-quote-index={String(i)}
+          hidden={i !== 0}
+        >
+          <p class="endorsement-text">“{t.quote}”</p>
+          <footer class="endorsement-foot">
+            <div>
+              <a
+                class="endorsement-name"
+                href={t.linkedin}
+                rel="noopener noreferrer"
+                target="_blank"
+                aria-label={`${t.name} on LinkedIn`}
+              >
+                {t.name}
+              </a>
+              <span class="endorsement-role"> — {t.role}, {t.company}</span>
+            </div>
+            <span class="endorsement-rel mono">{t.relationship}</span>
+          </footer>
+        </blockquote>
       ))
     }
   </div>
+
+  <div class="endorsement-controls">
+    <div class="endorsement-nav" id="quoteNav">
+      <button type="button" class="inline-link" id="quotePrev" aria-label="Previous recommendation">
+        Previous
+      </button>
+      <span class="endorsement-counter mono" id="quoteCounter" aria-live="polite">
+        1 / {testimonials.length}
+      </span>
+      <button type="button" class="inline-link" id="quoteNext" aria-label="Next recommendation">
+        Next
+      </button>
+    </div>
+
+    <button type="button" class="inline-link" id="quoteToggleAll" aria-expanded="false">
+      Read all {testimonials.length}
+    </button>
+  </div>
 </div>
 
-<p class="ticker-controls">
-  <button class="jump" type="button" id="quoteHold" aria-pressed="false">Pause the belt</button>
-</p>
-
 <style>
-  .ticker {
-    /* the belt is wider than the page on purpose */
-    overflow: hidden;
-    /* it runs to both edges of the shell, so it reads as passing through */
-    margin-inline: calc(var(--gutter) * -0.5);
-    padding-block: 0.4rem;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
-  }
-
-  .ticker-belt {
-    display: flex;
-    width: max-content;
-    animation: belt var(--belt-run, 52s) linear infinite;
-  }
-
-  .ticker-pass {
-    display: flex;
-  }
-
-  /* the gap is a margin on the card, so the two passes tile exactly — see above */
-  .ticker :global(.quote) {
-    flex: none;
-    width: min(28rem, 80vw);
-    margin-right: 1.25rem;
-    /* the cards stretch to the tallest, so the attributions ride a shared
-       baseline instead of floating under whichever quote is shortest */
+  .endorsements {
     display: flex;
     flex-direction: column;
+    gap: 2rem;
+    max-width: 60ch;
   }
 
-  .ticker :global(.quote footer) {
-    margin-top: auto;
+  .endorsement-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
   }
 
-  @keyframes belt {
-    to {
-      transform: translateX(-50%);
-    }
-  }
-
-  /* stop for anyone who looks like they are reading */
-  .ticker:hover .ticker-belt,
-  .ticker:focus-within .ticker-belt,
-  .ticker-belt.is-held {
-    animation-play-state: paused;
-  }
-
-  .ticker-controls {
-    margin: 1rem 0 0;
-  }
-
-  .ticker-controls .jump {
-    background: none;
-    border: none;
-    border-bottom: 1.5px solid var(--ink-a);
+  .endorsement-item {
+    margin: 0;
     padding: 0;
-    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .ticker {
-      overflow-x: auto;
-      -webkit-mask-image: none;
-      mask-image: none;
-    }
+  .endorsement-item[hidden] {
+    display: none;
+  }
 
-    .ticker-belt {
-      animation: none;
-    }
+  .endorsement-text {
+    margin: 0;
+    font-size: clamp(1.18rem, 2vw, 1.52rem);
+    font-weight: 400;
+    line-height: 1.48;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
 
-    /* nothing is moving, so the second copy is dead weight */
-    .ticker-pass[aria-hidden='true'] {
-      display: none;
-    }
+  .endorsement-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.45rem 1.25rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--rule);
+    font-size: var(--t-sm);
+    color: var(--ink-secondary);
+  }
 
-    .ticker-controls {
-      display: none;
-    }
+  .endorsement-name {
+    font-weight: 500;
+    color: var(--ink);
+  }
+
+  .endorsement-rel {
+    font-size: var(--t-xs);
+    color: var(--ink-muted);
+  }
+
+  .endorsement-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .endorsement-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.1rem;
+  }
+
+  .endorsement-nav[hidden] {
+    display: none;
+  }
+
+  .endorsement-counter {
+    font-size: var(--t-xs);
+    color: var(--ink-muted);
   }
 </style>
 
 <script>
-  const belt = document.getElementById('quoteBelt');
-  const hold = document.getElementById('quoteHold');
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-quote-index]'));
+  const prevBtn = document.getElementById('quotePrev');
+  const nextBtn = document.getElementById('quoteNext');
+  const counter = document.getElementById('quoteCounter');
+  const toggleAllBtn = document.getElementById('quoteToggleAll');
+  const navWrap = document.getElementById('quoteNav');
 
-  if (belt && hold) {
-    hold.addEventListener('click', () => {
-      const held = belt.classList.toggle('is-held');
-      hold.setAttribute('aria-pressed', String(held));
-      hold.textContent = held ? 'Start the belt' : 'Pause the belt';
+  let current = 0;
+  let expanded = false;
+
+  function render() {
+    cards.forEach((card, i) => {
+      card.hidden = expanded ? false : i !== current;
     });
+    if (counter) {
+      counter.textContent = `${current + 1} / ${cards.length}`;
+    }
+    if (navWrap) navWrap.hidden = expanded;
+    if (toggleAllBtn) {
+      toggleAllBtn.setAttribute('aria-expanded', String(expanded));
+      toggleAllBtn.textContent = expanded ? 'Single view' : `Read all ${cards.length}`;
+    }
   }
+
+  prevBtn?.addEventListener('click', () => {
+    current = (current - 1 + cards.length) % cards.length;
+    render();
+  });
+
+  nextBtn?.addEventListener('click', () => {
+    current = (current + 1) % cards.length;
+    render();
+  });
+
+  toggleAllBtn?.addEventListener('click', () => {
+    expanded = !expanded;
+    render();
+  });
 </script>
