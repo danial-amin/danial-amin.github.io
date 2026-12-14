@@ -6,6 +6,8 @@ import news from '../../data/news.json';
 import site from '../../data/site.json';
 import { academicHome } from '../../lib/origins';
 import { keepWordsWhole } from '../../lib/type';
+
+const researchNews = news.filter((n) => n.scope === 'research');
 ---
 
 <Base
@@ -135,10 +137,10 @@ import { keepWordsWhole } from '../../lib/type';
     </ul>
   </Section>
 
-  <Section title="Updates" id="news">
+  <Section title="Research updates" id="news">
     <ul class="ledger">
       {
-        news.map((n) => (
+        researchNews.map((n) => (
           <li>
             <a class="index-row" href={n.url} rel="noopener noreferrer" target="_blank">
               <span class="index-meta">

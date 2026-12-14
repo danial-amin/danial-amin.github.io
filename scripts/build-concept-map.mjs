@@ -145,6 +145,7 @@ async function loadDocs() {
 
   const news = JSON.parse(await readFile('src/data/news.json', 'utf8'));
   for (const n of news) {
+    if (n.scope !== 'research') continue;
     docs.push({ id: `news/${n.date}`, title: n.text, kind: 'academic', text: n.text });
   }
 

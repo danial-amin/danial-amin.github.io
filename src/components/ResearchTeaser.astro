@@ -5,7 +5,7 @@ import { academicHome } from '../lib/origins';
 import { keepWordsWhole } from '../lib/type';
 
 const top = selected.slice(0, 4);
-const latest = news[0];
+const latest = news.find((n) => n.scope === 'research');
 ---
 
 <ul class="ledger">
