@@ -25,46 +25,45 @@ const recentUpdates = news.slice(0, 5);
 <Base title={site.name} description={site.tagline}>
   <header class="poster">
     <div class="poster-stage">
-      <div class="poster-flank">
-        <h1 class="poster-word">
-          Danial<span class="poster-surname-mobile"> Amin</span>
-        </h1>
+      <div class="poster-copy">
+        <h1 class="poster-word">Danial Amin</h1>
         <p class="poster-sub">
           Director (GenAI &amp; Data), Otherkind<br />
           HCI Researcher, University of Vaasa
         </p>
+        <p class="poster-thesis">
+          I build AI tools for real work and study how models represent and evaluate people.
+        </p>
+        <p class="poster-meta mono">
+          {systems.length} live AI tools · {essays} essays · {tally.total} publications
+        </p>
+        <div class="poster-actions">
+          <a class="cta-block" href={`mailto:${site.email}`}>
+            <span>{site.cta}</span>
+            <span class="cta-cross" aria-hidden="true">
+              <i class="off"></i><i></i><i class="off"></i>
+              <i></i><i class="off"></i><i></i>
+              <i class="off"></i><i></i><i class="off"></i>
+            </span>
+          </a>
+          <a class="inline-link" href="/work">
+            Selected work
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+              <path d="M3.5 8h9M8.5 4l4 4-4 4" />
+            </svg>
+          </a>
+        </div>
       </div>
 
       <div class="poster-center">
         <HalftoneChamber />
       </div>
-
-      <div class="poster-flank poster-flank-right">
-        <p class="poster-word poster-surname-desktop" aria-hidden="true">Amin</p>
-        <ul class="poster-stats">
-          <li>{systems.length} live AI tools</li>
-          <li>{essays} essays</li>
-          <li>{tally.total} publications</li>
-        </ul>
-      </div>
     </div>
 
     <div class="poster-rail">
-      <a class="cta-block" href={`mailto:${site.email}`}>
-        <span>{site.cta}</span>
-        <span class="cta-cross" aria-hidden="true">
-          <i class="off"></i><i></i><i class="off"></i>
-          <i></i><i class="off"></i><i></i>
-          <i class="off"></i><i></i><i class="off"></i>
-        </span>
-      </a>
-
-      <p class="poster-thesis">
-        I build AI tools for real work and study how models represent and evaluate people.
-      </p>
-
+      <p class="opening-note">{site.location}</p>
       <p class="opening-note">
-        {site.location} · <a href="#systems" class="scroll-cue">Scroll ↓</a>
+        <a href="#systems" class="scroll-cue">Scroll to products &amp; research ↓</a>
       </p>
     </div>
   </header>

@@ -3,17 +3,77 @@
  * Borderless interactive pixelated dot-block / Bayer halftone 3D sculpture.
  * Floats directly on the gallery canvas with zero enclosing box or frame chrome:
  * renders a live 3D lit manifold and Danial's real 210 MDS corpus coordinates
- * using crisp monochrome pixel-lattice cross/block glyphs.
+ * using crisp monochrome pixel-lattice glyphs, with front-facing corpus concepts
+ * emerging cleanly in depth-sorted, collision-free micro-annotations.
  */
 import map from '../data/concept-map.json';
+
+const SKIP_LABELS = new Set([
+  'without',
+  'specific',
+  'public',
+  'access',
+  'score',
+  'alone',
+  'longer',
+  'information',
+  'review',
+  'tasks',
+  'code',
+  'available',
+  'requires',
+  'remains',
+  'approach',
+  'current',
+  'challenges',
+  'process',
+  'experience',
+  'quality',
+  'analysis',
+  'critical',
+]);
+
+const FEATURED = new Set([
+  'personas',
+  'evaluation',
+  'benchmark',
+  'llm',
+  'systems',
+  'agents',
+  'research',
+  'model',
+  'training',
+  'data',
+  'design',
+  'reasoning',
+  'bias',
+  'safety',
+  'representation',
+  'genai',
+  'personality',
+  'thinking',
+  'patterns',
+  'prompt',
+  'interaction',
+  'knowledge',
+  'language',
+  'performance',
+]);
 
 const anchors = map.nodes
   .map((n, i) => ({
     t: n.term,
     d: n.docs,
+    p: n.papers ?? 0,
+    ac: Boolean(n.academic),
     v: map.cloud[i],
+    href: n.used?.[0]?.id ? `/writing/${n.used[0].id}` : '/research',
+    sample: n.used?.[0]?.title ?? '',
+    nb: (n.neighbours ?? []).slice(0, 4).map((x: { term: string }) => x.term),
+    labelable: !SKIP_LABELS.has(n.term.toLowerCase()) && n.term.length >= 3,
+    feat: FEATURED.has(n.term.toLowerCase()),
   }))
-  .sort((a, b) => b.d - a.d)
+  .sort((a, b) => (b.feat ? 40 : 0) + b.d + b.p * 2 - ((a.feat ? 40 : 0) + a.d + a.p * 2))
   .slice(0, 64);
 ---
 
@@ -27,13 +87,18 @@ const anchors = map.nodes
   </div>
 
   <div class="chamber-foot mono">
-    <span id="chamberReadout">210 concepts · move cursor to focus</span>
+    <span id="chamberReadout" class="chamber-readout">
+      {map.nodes.length} concepts · hover or click a word
+    </span>
     <div class="chamber-modes" role="group" aria-label="Field visualization mode">
       <button type="button" class="chamber-btn is-on" data-mode="sculpture" aria-pressed="true">
         Manifold
       </button>
       <button type="button" class="chamber-btn" data-mode="corpus" aria-pressed="false">
         Corpus
+      </button>
+      <button type="button" class="chamber-btn is-on" id="chamberWords" aria-pressed="true">
+        Words
       </button>
       <button type="button" class="chamber-btn" id="chamberPause" aria-pressed="false">
         Pause
@@ -50,17 +115,21 @@ const anchors = map.nodes
     width: 100%;
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.6rem;
   }
 
   .chamber-frame {
     position: relative;
     width: 100%;
-    aspect-ratio: 16 / 10;
-    min-height: 290px;
-    max-height: 540px;
+    aspect-ratio: 15 / 11;
+    min-height: 310px;
+    max-height: 560px;
     overflow: hidden;
     cursor: crosshair;
+  }
+
+  .chamber-frame.is-clickable {
+    cursor: pointer;
   }
 
   .chamber-canvas {
@@ -81,10 +150,18 @@ const anchors = map.nodes
     color: var(--ink-muted);
   }
 
+  .chamber-readout {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 46ch;
+  }
+
   .chamber-modes {
     display: inline-flex;
     align-items: center;
-    gap: 0.9rem;
+    gap: 0.85rem;
   }
 
   .chamber-btn {
@@ -110,19 +187,32 @@ const anchors = map.nodes
 </style>
 
 <script>
-  type Anchor = { t: string; d: number; v: [number, number, number] };
+  type Anchor = {
+    t: string;
+    d: number;
+    p: number;
+    ac: boolean;
+    v: [number, number, number];
+    href: string;
+    sample: string;
+    nb: string[];
+    labelable: boolean;
+    feat: boolean;
+  };
 
   const frame = document.getElementById('chamberFrame');
   const canvas = document.getElementById('halftoneCanvas') as HTMLCanvasElement | null;
   const readoutEl = document.getElementById('chamberReadout');
   const anchorsEl = document.getElementById('chamberAnchors');
   const modeBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.chamber-btn[data-mode]'));
+  const wordsBtn = document.getElementById('chamberWords') as HTMLButtonElement | null;
   const pauseBtn = document.getElementById('chamberPause') as HTMLButtonElement | null;
 
   if (frame && canvas && anchorsEl) {
     const ctx = canvas.getContext('2d', { alpha: true });
     const anchors = JSON.parse(anchorsEl.textContent || '[]') as Anchor[];
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const defaultReadout = readoutEl?.textContent || '210 concepts · hover a word to inspect, click to read';
 
     const BAYER = [
       [0 / 16, 8 / 16, 2 / 16, 10 / 16],
@@ -135,6 +225,7 @@ const anchors = map.nodes
     let height = 0;
     let dpr = 1;
     let mode: 'sculpture' | 'corpus' = 'sculpture';
+    let showWords = true;
     let paused = reducedMotion.matches;
 
     let pointerX = 0.5;
@@ -143,12 +234,13 @@ const anchors = map.nodes
     let smoothY = 0.5;
     let pointerActive = false;
     let pointerEnergy = 0;
+    let activeWord: { anchor: Anchor; sx: number; sy: number } | null = null;
 
     function resize() {
       if (!frame || !canvas || !ctx) return;
       const rect = frame.getBoundingClientRect();
       width = Math.max(240, Math.floor(rect.width));
-      height = Math.max(200, Math.floor(rect.height));
+      height = Math.max(220, Math.floor(rect.height));
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
@@ -169,7 +261,15 @@ const anchors = map.nodes
 
     frame.addEventListener('pointerleave', () => {
       pointerActive = false;
-      if (readoutEl) readoutEl.textContent = '210 concepts · move cursor to focus';
+      activeWord = null;
+      frame.classList.remove('is-clickable');
+      if (readoutEl) readoutEl.textContent = defaultReadout;
+    });
+
+    frame.addEventListener('click', () => {
+      if (activeWord?.anchor.href) {
+        window.location.href = activeWord.anchor.href;
+      }
     });
 
     modeBtns.forEach((btn) => {
@@ -183,6 +283,12 @@ const anchors = map.nodes
           b.setAttribute('aria-pressed', String(on));
         });
       });
+    });
+
+    wordsBtn?.addEventListener('click', () => {
+      showWords = !showWords;
+      wordsBtn.classList.toggle('is-on', showWords);
+      wordsBtn.setAttribute('aria-pressed', String(showWords));
     });
 
     pauseBtn?.addEventListener('click', () => {
@@ -244,7 +350,11 @@ const anchors = map.nodes
       ctx.clearRect(0, 0, width, height);
 
       const isDark = document.documentElement.dataset.theme === 'dark';
-      ctx.fillStyle = isDark ? '#EAEAE5' : '#1F1F1D';
+      const inkHex = isDark ? '#EAEAE5' : '#1B1B19';
+      const bgKnockout = isDark ? 'rgba(11, 11, 10, 0.84)' : 'rgba(234, 234, 232, 0.86)';
+      const lineCol = isDark ? 'rgba(234, 234, 229, 0.34)' : 'rgba(27, 27, 25, 0.28)';
+
+      ctx.fillStyle = inkHex;
 
       const cell = width < 460 ? 7 : 6;
       const cols = Math.floor(width / cell);
@@ -252,15 +362,23 @@ const anchors = map.nodes
       const ox = Math.floor((width - cols * cell) / 2);
       const oy = Math.floor((height - rows * cell) / 2);
 
-      const yaw = time * 0.28 + (smoothX - 0.5) * 1.1;
-      const pitch = -0.22 + (smoothY - 0.5) * 0.65;
+      const yaw = time * 0.24 + (smoothX - 0.5) * 0.95;
+      const pitch = -0.2 + (smoothY - 0.5) * 0.55;
       const cyaw = Math.cos(yaw);
       const syaw = Math.sin(yaw);
       const cp = Math.cos(pitch);
       const sp = Math.sin(pitch);
 
-      const projected: { x: number; y: number; w: number; term: string; docs: number }[] = [];
-      let nearestAnchor: { term: string; docs: number; dist: number } | null = null;
+      type Proj = {
+        x: number;
+        y: number;
+        sx: number;
+        sy: number;
+        z: number;
+        w: number;
+        anchor: Anchor;
+      };
+      const projected: Proj[] = [];
 
       for (let i = 0; i < anchors.length; i++) {
         const a = anchors[i];
@@ -270,23 +388,18 @@ const anchors = map.nodes
         const y1 = y0 * cp - z1 * sp;
         const z2 = y0 * sp + z1 * cp;
         const k = 2.4 / (2.4 + z2);
-        const px = 0.5 + x1 * 0.34 * k;
-        const py = 0.5 + y1 * 0.36 * k;
+        const px = 0.5 + x1 * 0.36 * k;
+        const py = 0.5 + y1 * 0.37 * k;
         const weight = (0.35 + (a.d / 32) * 0.65) * Math.max(0.35, k * 0.85);
-        projected.push({ x: px, y: py, w: weight, term: a.t, docs: a.d });
-
-        if (pointerActive) {
-          const dist = Math.hypot(px - smoothX, py - smoothY);
-          if (!nearestAnchor || dist < nearestAnchor.dist) {
-            nearestAnchor = { term: a.t, docs: a.d, dist };
-          }
-        }
-      }
-
-      if (pointerActive && nearestAnchor && nearestAnchor.dist < 0.16) {
-        if (readoutEl) {
-          readoutEl.textContent = `“${nearestAnchor.term}” — appears in ${nearestAnchor.docs} essays & papers`;
-        }
+        projected.push({
+          x: px,
+          y: py,
+          sx: px * width,
+          sy: py * height,
+          z: z2,
+          w: weight,
+          anchor: a,
+        });
       }
 
       const aspect = width / height;
@@ -302,25 +415,25 @@ const anchors = map.nodes
           let tone = 0;
 
           if (mode === 'sculpture') {
-            const rx = dxCenter * 0.72;
+            const rx = dxCenter * 0.78;
             const ry = dyCenter * 1.02;
             const r2 = rx * rx + ry * ry;
 
-            const wave1 = Math.sin(rx * 3.1 + time * 0.65 + Math.cos(ry * 2.4 - time * 0.4));
-            const wave2 = Math.cos(ry * 3.6 - time * 0.52 + rx * 1.8);
-            const twist = Math.sin((rx * rx - ry * ry) * 2.2 + time * 0.45);
-            const radiusField = Math.sqrt(r2) - 0.14 * wave1 - 0.08 * wave2;
+            const wave1 = Math.sin(rx * 3.1 + time * 0.62 + Math.cos(ry * 2.4 - time * 0.38));
+            const wave2 = Math.cos(ry * 3.5 - time * 0.48 + rx * 1.8);
+            const twist = Math.sin((rx * rx - ry * ry) * 2.1 + time * 0.42);
+            const radiusField = Math.sqrt(r2) - 0.13 * wave1 - 0.08 * wave2;
 
             if (radiusField < 0.96) {
               const z = Math.sqrt(Math.max(0, 1 - Math.min(1, radiusField * radiusField)));
-              const lightX = -0.45 + (smoothX - 0.5) * 0.85;
-              const lightY = -0.5 + (smoothY - 0.5) * 0.75;
+              const lightX = -0.45 + (smoothX - 0.5) * 0.8;
+              const lightY = -0.5 + (smoothY - 0.5) * 0.7;
               const nx3 = rx * 0.85 + 0.25 * wave1;
               const ny3 = ry * 0.85 + 0.22 * wave2;
               const ndl = Math.max(0, nx3 * lightX + ny3 * lightY + z * 0.82);
-              const rim = Math.pow(1 - z, 2.2) * 0.55;
-              const contour = 0.5 + 0.5 * Math.sin(z * 11 + twist * 2.4 - time * 0.9);
-              tone = Math.max(0, Math.min(1, (1 - ndl) * 0.68 + rim + contour * 0.16));
+              const rim = Math.pow(1 - z, 2.2) * 0.54;
+              const contour = 0.5 + 0.5 * Math.sin(z * 11 + twist * 2.4 - time * 0.85);
+              tone = Math.max(0, Math.min(1, (1 - ndl) * 0.68 + rim + contour * 0.15));
 
               const edgeMask = Math.max(0, Math.min(1, (0.96 - radiusField) / 0.22));
               tone *= edgeMask;
@@ -332,20 +445,20 @@ const anchors = map.nodes
               const ddx = (nx - p.x) * aspect;
               const ddy = ny - p.y;
               const d2 = ddx * ddx + ddy * ddy;
-              if (d2 < 0.035) {
-                acc += p.w * Math.exp(-d2 * 95);
+              if (d2 < 0.038) {
+                acc += p.w * Math.exp(-d2 * 92);
               }
             }
-            tone = Math.min(1, acc * 0.72);
+            tone = Math.min(1, acc * 0.76);
           }
 
           if (pointerActive || pointerEnergy > 0.02) {
             const pdx = (nx - smoothX) * aspect;
             const pdy = ny - smoothY;
             const pdist = Math.hypot(pdx, pdy);
-            if (pdist < 0.38) {
-              const ripple = Math.sin(pdist * 34 - time * 6.5) * (1 - pdist / 0.38);
-              tone = Math.max(0, Math.min(1, tone + ripple * 0.22 * Math.max(0.45, pointerEnergy)));
+            if (pdist < 0.36) {
+              const ripple = Math.sin(pdist * 34 - time * 6.5) * (1 - pdist / 0.36);
+              tone = Math.max(0, Math.min(1, tone + ripple * 0.2 * Math.max(0.45, pointerEnergy)));
             }
           }
 
@@ -353,6 +466,125 @@ const anchors = map.nodes
             drawCell(ctx, ox + gx * cell, oy + gy * cell, cell, tone, gx, gy);
           }
         }
+      }
+
+      // Smart, depth-sorted, collision-free concept words emerging from the front hemisphere
+      if (showWords) {
+        const candidates = projected
+          .filter(
+            (p) =>
+              p.anchor.labelable &&
+              p.z < (mode === 'corpus' ? 0.45 : 0.25) &&
+              p.sx > 56 &&
+              p.sx < width - 96 &&
+              p.sy > 26 &&
+              p.sy < height - 26,
+          )
+          .sort((a, b) => (a.z - (a.anchor.feat ? 0.55 : 0)) - (b.z - (b.anchor.feat ? 0.55 : 0)));
+
+        const maxWords = width < 480 ? 5 : mode === 'corpus' ? 11 : 8;
+        const placed: Proj[] = [];
+        const minDx = width < 480 ? 84 : 104;
+        const minDy = 28;
+
+        for (let i = 0; i < candidates.length && placed.length < maxWords; i++) {
+          const c = candidates[i];
+          let overlaps = false;
+          for (let j = 0; j < placed.length; j++) {
+            const q = placed[j];
+            if (Math.abs(c.sx - q.sx) < minDx && Math.abs(c.sy - q.sy) < minDy) {
+              overlaps = true;
+              break;
+            }
+          }
+          if (!overlaps) placed.push(c);
+        }
+
+        // Hit-test pointer against placed emerging words
+        let hovered: Proj | null = null;
+        if (pointerActive) {
+          const mx = pointerX * width;
+          const my = pointerY * height;
+          let bestDist = 56;
+          for (const p of placed) {
+            const d = Math.hypot(p.sx + 24 - mx, p.sy - my);
+            if (d < bestDist) {
+              bestDist = d;
+              hovered = p;
+            }
+          }
+        }
+
+        activeWord = hovered ? { anchor: hovered.anchor, sx: hovered.sx, sy: hovered.sy } : null;
+        frame?.classList.toggle('is-clickable', Boolean(hovered));
+
+        if (hovered && readoutEl) {
+          const sample = hovered.anchor.sample ? ` — “${hovered.anchor.sample}”` : '';
+          readoutEl.textContent = `${hovered.anchor.t} · ${hovered.anchor.d} pieces${sample}`;
+        } else if (pointerActive && readoutEl && !hovered) {
+          readoutEl.textContent = defaultReadout;
+        }
+
+        // Draw subtle semantic hairline ties if hovering a word
+        if (hovered) {
+          const nbSet = new Set(hovered.anchor.nb);
+          ctx.save();
+          ctx.strokeStyle = lineCol;
+          ctx.lineWidth = 1;
+          for (const p of placed) {
+            if (p !== hovered && nbSet.has(p.anchor.t)) {
+              ctx.beginPath();
+              ctx.moveTo(Math.round(hovered.sx) + 0.5, Math.round(hovered.sy) + 0.5);
+              ctx.lineTo(Math.round(p.sx) + 0.5, Math.round(p.sy) + 0.5);
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.font = '400 11.5px "JetBrains Mono", ui-monospace, monospace';
+        ctx.textBaseline = 'middle';
+
+        for (const p of placed) {
+          const isHot = hovered === p;
+          const isNb = Boolean(hovered && hovered.anchor.nb.includes(p.anchor.t));
+          // Depth-driven emergence: frontmost words are crisp, receding ones fade gently
+          const depthAlpha = Math.max(0.28, Math.min(0.95, (0.38 - p.z) * 1.45));
+          const alpha = hovered ? (isHot ? 1 : isNb ? 0.85 : 0.28) : depthAlpha;
+
+          const x = Math.round(p.sx);
+          const y = Math.round(p.sy);
+          const label = p.anchor.t;
+          const tw = ctx.measureText(label).width;
+          const padX = 5;
+          const boxH = 18;
+          const lx = x + 11;
+
+          ctx.globalAlpha = alpha;
+
+          // Anchor pixel + hairline tick
+          ctx.fillStyle = inkHex;
+          ctx.fillRect(x - 1.5, y - 1.5, 3, 3);
+          ctx.fillRect(x + 2, y - 0.5, 8, 1);
+
+          // Micro-knockout paper strip so words stay razor-legible over dense halftone dots
+          ctx.fillStyle = bgKnockout;
+          ctx.fillRect(lx, y - boxH / 2, tw + padX * 2, boxH);
+
+          if (isHot) {
+            ctx.strokeStyle = inkHex;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(lx + 0.5, y - boxH / 2 + 0.5, tw + padX * 2 - 1, boxH - 1);
+          }
+
+          ctx.fillStyle = inkHex;
+          ctx.fillText(label, lx + padX, y + 0.5);
+        }
+        ctx.restore();
+      } else {
+        activeWord = null;
+        frame?.classList.remove('is-clickable');
       }
 
       requestAnimationFrame(render);
